@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   AlertCircle,
   CalendarDays,
-  CheckCheck,
   Plus,
   SlidersHorizontal,
   Users,
@@ -24,30 +23,26 @@ export default async function Dashboard() {
   ]);
   const stats = [
     {
-      label: "Clienți în evidență",
+      label: "Clienți",
       value: overview.customers,
-      hint: "Portofoliul tău de clienți",
       icon: Users,
       color: "teal",
     },
     {
       label: "Filtre active",
       value: overview.total,
-      hint: "În evidența clienților",
       icon: SlidersHorizontal,
       color: "blue",
     },
     {
       label: "Expiră în 14 zile",
       value: overview.upcoming,
-      hint: "De pregătit pentru schimb",
       icon: CalendarDays,
       color: "amber",
     },
     {
       label: "Filtre expirate",
       value: overview.overdue,
-      hint: "Necesită atenția ta",
       icon: AlertCircle,
       color: "red",
     },
@@ -55,9 +50,7 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeading
-        eyebrow="SPAȚIUL TĂU DE LUCRU"
-        title="Privire de ansamblu"
-        description="Vezi ce urmează și păstrează fiecare filtru în atenție."
+        title="Panou"
         action={
           <ButtonLink href="/clienti/nou">
             <Plus size={18} />
@@ -66,7 +59,7 @@ export default async function Dashboard() {
         }
       />
       <section className="stats-grid" aria-label="Situația mentenanței">
-        {stats.map(({ label, value, hint, icon: Icon, color }) => (
+        {stats.map(({ label, value, icon: Icon, color }) => (
           <article className="stat-card" key={label}>
             <div className="stat-top">
               <span>{label}</span>
@@ -75,47 +68,24 @@ export default async function Dashboard() {
               </span>
             </div>
             <strong className="stat-value">{value}</strong>
-            <p>{hint}</p>
           </article>
         ))}
       </section>
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h2>Filtre care necesită atenție</h2>
-            <p className="muted">
-              Termene depășite și expirări în următoarele 14 zile.
-            </p>
+            <h2>Filtre de schimbat</h2>
           </div>
           <Link href="/filtre" className="text-link">
             Vezi toate filtrele
           </Link>
         </div>
-        <FilterTable rows={attention} today={today} />
+        <FilterTable
+          rows={attention}
+          today={today}
+          emptyTitle="Niciun filtru de schimbat"
+        />
       </section>
-      <div className="dashboard-bottom">
-        <section className="info-card">
-          <span className="info-icon">
-            <CheckCheck size={23} />
-          </span>
-          <div>
-            <h3>Termene individuale pe filtre</h3>
-            <p>
-              În fișa clientului găsești aparatele și termenul fiecărui filtru.
-            </p>
-          </div>
-        </section>
-        <section className="quick-card">
-          <span className="eyebrow">URMĂTORUL PAS</span>
-          <h3>Un client nou?</h3>
-          <p className="muted">
-            Adaugă datele de contact și filtrele într-un singur formular.
-          </p>
-          <Link href="/clienti/nou" className="text-link">
-            Deschide formularul
-          </Link>
-        </section>
-      </div>
     </>
   );
 }

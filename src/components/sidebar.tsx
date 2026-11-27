@@ -1,10 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  Droplets,
   LayoutDashboard,
   Settings2,
   SlidersHorizontal,
@@ -14,10 +14,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { href: "/", label: "Panou principal", icon: LayoutDashboard },
+  { href: "/", label: "Panou", icon: LayoutDashboard },
   { href: "/clienti", label: "Clienți", icon: Users },
   { href: "/filtre", label: "Filtre", icon: SlidersHorizontal },
-  { href: "/tipuri-filtre", label: "Tipuri filtre", icon: Layers3 },
+  { href: "/tipuri-filtre", label: "Tipuri de filtre", icon: Layers3 },
   { href: "/notificari", label: "Notificări", icon: Bell },
   { href: "/setari", label: "Setări", icon: Settings2 },
 ];
@@ -31,14 +31,15 @@ export function Sidebar() {
         className="brand"
         aria-label="Makeon Service, panou principal"
       >
-        <span className="brand-icon">
-          <Droplets size={25} strokeWidth={1.8} />
-        </span>
-        <span>
-          makeon<span className="brand-subtitle">SERVICE</span>
-        </span>
+        <Image
+          src="/makeon-logo-light.webp"
+          alt=""
+          width={168}
+          height={56}
+          loading="eager"
+          unoptimized
+        />
       </Link>
-      <p className="nav-label">SPAȚIU DE LUCRU</p>
       <nav aria-label="Navigație principală">
         {navigation.map(({ href, label, icon: Icon }) => {
           const active =
@@ -56,15 +57,6 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="sidebar-footer">
-        <span className="footer-mark">
-          <Droplets size={18} />
-        </span>
-        <div>
-          <strong>Grijă pentru fiecare filtru.</strong>
-          <p>Totul, într-un singur loc.</p>
-        </div>
-      </div>
     </aside>
   );
 }

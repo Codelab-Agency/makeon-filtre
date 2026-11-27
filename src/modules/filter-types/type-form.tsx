@@ -63,12 +63,7 @@ export function FilterTypeForm({ type }: { type?: FilterType }) {
               }))
             }
             placeholder="Ex. 6"
-            aria-describedby="validity-help"
           />
-          <p className="table-secondary" id="validity-help">
-            Expirarea se calculează în luni calendaristice de la instalare sau
-            ultimul schimb.
-          </p>
         </div>
         <div className="field">
           <label htmlFor="filter-type-description">
@@ -86,7 +81,6 @@ export function FilterTypeForm({ type }: { type?: FilterType }) {
                 description: event.target.value,
               }))
             }
-            placeholder="Detalii despre tipul filtrului și utilizare."
           />
         </div>
         {state.error && (
@@ -96,8 +90,7 @@ export function FilterTypeForm({ type }: { type?: FilterType }) {
         )}
         {type && (
           <p className="catalog-note">
-            Modificarea intervalului se aplică instalărilor viitoare. Filtrele
-            deja montate își păstrează valabilitatea înregistrată.
+            Valabilitatea nouă se aplică doar după instalare sau schimb.
           </p>
         )}
         <div className="form-actions">

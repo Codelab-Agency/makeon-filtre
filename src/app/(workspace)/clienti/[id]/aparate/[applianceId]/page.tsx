@@ -33,10 +33,7 @@ export default async function EditAppliancePage({
       <Link href={`/clienti/${id}`} className="breadcrumb">
         Înapoi la fișa clientului
       </Link>
-      <PageHeading
-        title={`Editează ${appliance.name}`}
-        description="Schimbă tipul sau data unui filtru și actualizează configurația aparatului."
-      />
+      <PageHeading title={`Editează ${appliance.name}`} />
       <ApplianceEditor
         customerId={id}
         applianceId={applianceId}

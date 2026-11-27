@@ -13,6 +13,7 @@ const env = {
   BETTER_AUTH_URL: "http://127.0.0.1:3100",
   BETTER_AUTH_SECRET: "isolated-e2e-fixture-secret-not-for-production-2026",
   BETTER_AUTH_API_KEY: "",
+  CRON_SECRET: "",
 };
 
 const seed = spawn(

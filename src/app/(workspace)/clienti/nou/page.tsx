@@ -16,10 +16,7 @@ export default async function NewCustomerPage() {
       <Link href="/clienti" className="breadcrumb">
         Clienți / Client nou
       </Link>
-      <PageHeading
-        title="Adaugă un client"
-        description="Completează datele clientului, apoi adaugă aparatele și filtrele fiecăruia."
-      />
+      <PageHeading title="Adaugă client" />
       <CustomerForm submissionId={randomUUID()} types={types} />
     </>
   );

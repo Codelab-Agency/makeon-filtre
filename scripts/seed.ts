@@ -46,7 +46,7 @@ async function main() {
           .values({
             id,
             email,
-            name: "Administrator demo",
+            name: "Administrator",
             emailVerified: true,
           })
           .returning();
@@ -78,9 +78,9 @@ async function main() {
     const samples = [
       {
         id: "00000000-0000-4000-8000-000000000001",
-        name: "Client Exemplu Nord",
+        name: "Client Nord",
         type: "person" as const,
-        address: "Strada Exemplului 10",
+        address: "Strada Stejarului 10",
         city: "Brașov",
         filters: [
           typed(0, date(-70), "Sistem bucătărie"),
@@ -89,9 +89,9 @@ async function main() {
       },
       {
         id: "00000000-0000-4000-8000-000000000002",
-        name: "Birou Demo Central",
+        name: "Birou Central",
         type: "company" as const,
-        address: "Strada Demonstrativă 24",
+        address: "Strada Gării 24",
         city: "București",
         filters: [
           typed(1, date(-118), "Dozator recepție"),
@@ -100,17 +100,17 @@ async function main() {
       },
       {
         id: "00000000-0000-4000-8000-000000000003",
-        name: "Client Exemplu Sud",
+        name: "Client Sud",
         type: "person" as const,
-        address: "Aleea Exemplului 7",
+        address: "Aleea Parcului 7",
         city: "Sibiu",
         filters: [typed(0, date(-50), "Sistem principal")],
       },
       {
         id: "00000000-0000-4000-8000-000000000004",
-        name: "Atelier Demo",
+        name: "Atelier Vest",
         type: "company" as const,
-        address: "Strada de Test 3",
+        address: "Strada Castanilor 3",
         city: "Cluj-Napoca",
         filters: [typed(2, date(-181), "Sistem atelier")],
       },
@@ -127,7 +127,7 @@ async function main() {
           filters: sample.filters,
           email: `client${index + 1}@example.test`,
           phone: `070000000${index + 1}`,
-          notes: "Date fictive pentru dezvoltare. Nu contacta destinatarii.",
+          notes: null,
         },
         demo.id,
       );

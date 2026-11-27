@@ -37,10 +37,7 @@ export default async function FiltersPage({
   };
   return (
     <>
-      <PageHeading
-        title="Filtre"
-        description="Fiecare filtru, cu termenul lui. Începe cu cele care au nevoie de atenție."
-      />
+      <PageHeading title="Filtre" />
       <section className="panel">
         <nav className="filter-tabs" aria-label="Filtrează după stare">
           {[

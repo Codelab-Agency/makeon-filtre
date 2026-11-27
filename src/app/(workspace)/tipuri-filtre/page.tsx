@@ -14,7 +14,6 @@ export default async function FilterTypesPage() {
     <>
       <PageHeading
         title="Tipuri de filtre"
-        description="Catalogul de filtre și perioadele de valabilitate folosite la instalare."
         action={
           <ButtonLink href="/tipuri-filtre/nou">
             <Plus size={18} />
@@ -22,32 +21,13 @@ export default async function FilterTypesPage() {
           </ButtonLink>
         }
       />
-      {types.some((type) => type.demo) && (
-        <div className="notice">
-          <Layers3 size={20} />
-          <div>
-            <strong>
-              Patru tipuri demonstrative, pregătite pentru configurare.
-            </strong>
-            <p>
-              Denumirile și intervalele sunt exemple. Editează-le în funcție de
-              produsele și regulile firmei înainte de utilizarea reală.
-            </p>
-          </div>
-        </div>
-      )}
       {types.length ? (
         <div className="catalog-grid">
           {types.map((type) => (
             <article className="panel catalog-card" key={type.id}>
-              <div className="catalog-card-top">
-                <span className="catalog-icon">
-                  <Layers3 size={23} />
-                </span>
-                {type.demo && (
-                  <span className="badge badge-neutral">Demonstrativ</span>
-                )}
-              </div>
+              <span className="catalog-icon">
+                <Layers3 size={23} />
+              </span>
               <h2>{type.name}</h2>
               <p className="catalog-validity">
                 <Timer size={17} />
@@ -56,9 +36,9 @@ export default async function FilterTypesPage() {
                   ? "lună valabilitate"
                   : "luni valabilitate"}
               </p>
-              <p className="muted catalog-description">
-                {type.description || "Fără observații suplimentare."}
-              </p>
+              {type.description && (
+                <p className="muted catalog-description">{type.description}</p>
+              )}
               <Link href={`/tipuri-filtre/${type.id}`} className="catalog-edit">
                 <Pencil size={15} />
                 Editează tipul
@@ -70,11 +50,8 @@ export default async function FilterTypesPage() {
         <section className="panel">
           <EmptyState
             icon={<Layers3 size={26} />}
-            title="Creează primul tip de filtru"
-          >
-            Definește denumirea și perioada de valabilitate, apoi îl poți alege
-            la adăugarea clientului.
-          </EmptyState>
+            title="Niciun tip de filtru"
+          />
         </section>
       )}
     </>

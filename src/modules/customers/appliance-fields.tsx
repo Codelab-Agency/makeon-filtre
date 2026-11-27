@@ -130,11 +130,9 @@ export function ApplianceFields({
       </div>
       {!types.some((type) => type.active) && (
         <p className="field-error">
-          Adaugă un tip în{" "}
-          <Link className="text-link" href="/tipuri-filtre">
-            catalogul de filtre
-          </Link>{" "}
-          înainte de a configura filtre noi.
+          <Link className="text-link" href="/tipuri-filtre/nou">
+            Adaugă un tip de filtru
+          </Link>
         </p>
       )}
       {error("filters") && <p className="field-error">{error("filters")}</p>}
@@ -202,7 +200,7 @@ export function ApplianceFields({
                 >
                   <option value="">
                     {legacy
-                      ? `${filter.previous?.name} · configurație veche`
+                      ? `Păstrează ${filter.previous?.name}`
                       : "Alege tipul filtrului"}
                   </option>
                   {types

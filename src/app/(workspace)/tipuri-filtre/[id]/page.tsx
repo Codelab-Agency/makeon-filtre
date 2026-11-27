@@ -24,10 +24,7 @@ export default async function EditFilterTypePage({
       <Link href="/tipuri-filtre" className="breadcrumb">
         Tipuri filtre / Editare
       </Link>
-      <PageHeading
-        title="Editează tipul de filtru"
-        description="Actualizează denumirea, valabilitatea și observațiile."
-      />
+      <PageHeading title="Editează tipul de filtru" />
       <FilterTypeForm type={type} />
     </>
   );

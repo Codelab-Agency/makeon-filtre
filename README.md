@@ -24,7 +24,7 @@ Fără `DATABASE_URL`, aplicația folosește PostgreSQL local prin PGlite, cu da
 
 - Autentificare internă și deconectare; înscriere publică închisă.
 - Panou cu clienți, filtre active, expirări apropiate și restante.
-- Patru tipuri demonstrative editabile, cu posibilitatea de a crea tipuri noi.
+- Șase tipuri demonstrative editabile.
 - Client cu date de contact, locație și mai multe aparate.
 - Configurație editabilă per aparat, cu număr liber de filtre și dată opțională de igienizare.
 - Căutare clienți, fișă client și liste paginate de filtre.
@@ -36,7 +36,7 @@ Tipurile și intervalele inițiale sunt exemple. Emailurile reale, programările
 ## Testare pe Vercel
 
 1. Creează o ramură Neon de test. Copiază `.env.example` în `.env.local`, apoi setează `DATABASE_URL` cu adresa pooled și `DATABASE_URL_UNPOOLED` cu adresa directă a ramurii.
-2. Aplică migrările cu `npm run db:migrate`. Pentru cele patru tipuri demonstrative rulează `npm run db:init-catalog`.
+2. Aplică migrările cu `npm run db:migrate`. Pentru cele șase tipuri demonstrative rulează `npm run db:init-catalog`.
 3. Completează variabilele `BOOTSTRAP_ADMIN_*` în `.env.local` și rulează `npm run admin:create` pentru contul de test. Șterge aceste variabile după ce ai creat contul.
 4. Importă repo-ul în Vercel cu presetul Next.js. În setările proiectului adaugă `DATABASE_URL` pentru ramura de test, `BETTER_AUTH_SECRET` cu o valoare aleatorie de minimum 32 de caractere și `BETTER_AUTH_URL` cu originea HTTPS a aplicației.
 

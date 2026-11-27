@@ -40,17 +40,17 @@ export default async function CustomerPage({
       />
       {creat === "1" && (
         <p role="status" className="success-notice">
-          Clientul și aparatele au fost salvate.
+          Client salvat.
         </p>
       )}
       {aparat === "actualizat" && (
         <p role="status" className="success-notice">
-          Aparatul și filtrele au fost actualizate.
+          Aparat actualizat.
         </p>
       )}
       {aparat === "adaugat" && (
         <p role="status" className="success-notice">
-          Aparatul a fost adăugat.
+          Aparat adăugat.
         </p>
       )}
       <div className="customer-overview">
@@ -84,13 +84,12 @@ export default async function CustomerPage({
           ))}
         </section>
         <section className="panel contact-card">
-          <h2>În evidență</h2>
+          <h2>Filtre</h2>
           <p>
             <SlidersHorizontal size={21} />
             <strong className="customer-count">
               {customer.filters.length}
             </strong>
-            <span>filtre înregistrate</span>
           </p>
         </section>
       </div>
@@ -166,10 +165,6 @@ export default async function CustomerPage({
           <div className="panel-heading">
             <div>
               <h2>Filtrele clientului</h2>
-              <p className="muted">
-                Expirarea este calculată din data instalării și valabilitatea
-                înregistrată.
-              </p>
             </div>
           </div>
           <FilterTable rows={standalone} today={todayInBucharest()} />

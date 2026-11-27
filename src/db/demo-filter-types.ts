@@ -1,34 +1,38 @@
 export const demoFilterTypes = [
   {
     id: "10000000-0000-4000-8000-000000000001",
-    name: "Sedimente (demo)",
+    name: "Sedimente",
     validityMonths: 2,
-    description:
-      "Exemplu de filtru mecanic. Interval demonstrativ, de înlocuit cu regula produsului folosit.",
     demo: true,
   },
   {
     id: "10000000-0000-4000-8000-000000000002",
-    name: "Carbon activ (demo)",
+    name: "Carbon activ",
     validityMonths: 4,
-    description:
-      "Exemplu pentru configurarea catalogului. Valabilitatea nu reprezintă o recomandare tehnică.",
     demo: true,
   },
   {
     id: "10000000-0000-4000-8000-000000000003",
-    name: "Postcarbon (demo)",
+    name: "Postcarbon",
     validityMonths: 6,
-    description:
-      "Tip demonstrativ editabil. Confirmă intervalul potrivit filtrului real.",
     demo: true,
   },
   {
     id: "10000000-0000-4000-8000-000000000004",
-    name: "Membrană osmoză (demo)",
+    name: "Membrană osmoză",
     validityMonths: 12,
-    description:
-      "Exemplu de catalog. Editează denumirea și valabilitatea înainte de utilizarea reală.",
+    demo: true,
+  },
+  {
+    id: "10000000-0000-4000-8000-000000000005",
+    name: "Carbon bloc",
+    validityMonths: 6,
+    demo: true,
+  },
+  {
+    id: "10000000-0000-4000-8000-000000000006",
+    name: "Remineralizare",
+    validityMonths: 12,
     demo: true,
   },
 ];

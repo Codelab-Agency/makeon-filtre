@@ -3,22 +3,21 @@ import { cn } from "@/lib/utils";
 import { getFilterStatus } from "@/modules/maintenance/dates";
 
 export function PageHeading({
-  eyebrow,
   title,
   description,
   action,
 }: {
-  eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="page-heading">
       <div>
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
-        <p className="muted heading-description">{description}</p>
+        {description && (
+          <p className="muted heading-description">{description}</p>
+        )}
       </div>
       {action}
     </div>
@@ -68,14 +67,14 @@ export function EmptyState({
 }: {
   icon: React.ReactNode;
   title: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (
     <div className="empty-state">
       <span className="empty-icon">{icon}</span>
       <h3>{title}</h3>
-      <p className="muted">{children}</p>
+      {children && <p className="muted">{children}</p>}
       {action}
     </div>
   );

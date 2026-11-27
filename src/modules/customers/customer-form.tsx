@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import {
-  CalendarDays,
   MapPin,
   Plus,
   SlidersHorizontal,
@@ -130,9 +129,6 @@ export function CustomerForm({
             </span>
             <div>
               <h2>Datele clientului</h2>
-              <p className="muted">
-                Informațiile de contact pentru mentenanță.
-              </p>
             </div>
           </div>
           <div className="field">
@@ -155,7 +151,6 @@ export function CustomerForm({
           <div className="form-grid">
             {field("name", "Nume client sau firmă", {
               required: true,
-              placeholder: "Ex. Client Exemplu",
               autoComplete: "name",
               className: "full-width",
               maxLength: 150,
@@ -180,8 +175,7 @@ export function CustomerForm({
               <MapPin size={20} />
             </span>
             <div>
-              <h2>Locația filtrelor</h2>
-              <p className="muted">Adresa la care se face intervenția.</p>
+              <h2>Locație</h2>
             </div>
           </div>
           <div className="form-grid">
@@ -207,9 +201,6 @@ export function CustomerForm({
             </span>
             <div>
               <h2>Aparate și filtre</h2>
-              <p className="muted">
-                Adaugă filtrele instalate în fiecare aparat.
-              </p>
             </div>
           </div>
           {error("appliances") && (
@@ -288,7 +279,6 @@ export function CustomerForm({
               }
               rows={3}
               maxLength={2000}
-              placeholder="Detalii utile despre client sau accesul la locație."
             />
           </div>
         </section>
@@ -301,18 +291,6 @@ export function CustomerForm({
           </button>
         </div>
       </div>
-      <aside className="form-aside">
-        <div className="aside-card">
-          <span className="aside-icon">
-            <CalendarDays size={25} />
-          </span>
-          <h3>Termene pe fiecare filtru</h3>
-          <p>
-            Termenul se calculează din data instalării sau schimbului și
-            valabilitatea tipului ales.
-          </p>
-        </div>
-      </aside>
     </form>
   );
 }

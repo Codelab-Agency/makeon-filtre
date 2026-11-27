@@ -34,7 +34,6 @@ export default async function NotificationsPage() {
     <>
       <PageHeading
         title="Notificări"
-        description="Verifică mesajele pregătite pentru termenele filtrelor."
         action={
           <form action={prepareAction}>
             <button className="button button-secondary">
@@ -47,11 +46,7 @@ export default async function NotificationsPage() {
       <div className="notice">
         <Bell size={20} />
         <div>
-          <strong>Trimiterea emailurilor nu este încă activată.</strong>
-          <p>
-            Poți verifica lista mesajelor pentru filtrele care expiră în cel
-            mult 7 zile sau au expirat deja. Niciun email nu este trimis.
-          </p>
+          <strong>Trimiterea emailurilor este dezactivată.</strong>
         </div>
       </div>
       <section className="panel">
@@ -93,10 +88,7 @@ export default async function NotificationsPage() {
           <EmptyState
             icon={<Bell size={26} />}
             title="Nicio notificare pregătită"
-          >
-            Actualizează lista pentru a vedea filtrele cu termen apropiat și
-            email de contact completat.
-          </EmptyState>
+          />
         )}
       </section>
     </>

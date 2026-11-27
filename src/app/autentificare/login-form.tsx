@@ -1,10 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function LoginForm() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -27,7 +25,7 @@ export function LoginForm() {
           if (!response.ok) {
             setError(
               response.status === 503
-                ? "Autentificarea nu este configurată pentru acest mediu."
+                ? "Autentificarea este indisponibilă. Încearcă din nou."
                 : response.status === 429
                   ? "Prea multe încercări. Așteaptă un minut și reîncearcă."
                   : "Emailul sau parola nu sunt corecte.",
@@ -35,8 +33,7 @@ export function LoginForm() {
             setPending(false);
             return;
           }
-          router.replace("/");
-          router.refresh();
+          window.location.replace("/");
         } catch {
           setError("Conexiunea a eșuat. Încearcă din nou.");
           setPending(false);

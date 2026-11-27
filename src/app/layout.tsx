@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Makeon Service", template: "%s · Makeon Service" },
-  description: "Clienți, filtre de apă și mentenanță, într-un singur loc.",
+  description: "Mentenanță filtre de apă.",
   robots: { index: false, follow: false },
 };
 

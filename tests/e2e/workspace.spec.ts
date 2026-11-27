@@ -18,7 +18,7 @@ async function login(page: Page) {
     await page.context().addCookies(authenticatedCookies);
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Privire de ansamblu" }),
+      page.getByRole("heading", { name: "Panou", exact: true }),
     ).toBeVisible();
     return;
   }
@@ -29,7 +29,7 @@ async function login(page: Page) {
     .getByRole("button", { name: "Autentificare", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Privire de ansamblu" }),
+    page.getByRole("heading", { name: "Panou", exact: true }),
   ).toBeVisible();
   authenticatedCookies = await page.context().cookies();
 }
@@ -40,6 +40,14 @@ test("acces intern, parolă greșită și înscriere publică închisă", async 
 }) => {
   await page.goto("/clienti");
   await expect(page).toHaveURL(/autentificare/);
+  await expect(
+    page.getByRole("heading", { name: "Autentificare" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Makeon" })).toHaveJSProperty(
+    "naturalWidth",
+    1200,
+  );
+  await expect(page.getByText(/demo|mediu local/i)).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Clienți", exact: true }),
   ).not.toBeVisible();
@@ -63,17 +71,30 @@ test("acces intern, parolă greșită și înscriere publică închisă", async 
   expect((await request.get("/api/jobs/reminders")).status()).toBe(503);
 });
 
-test("catalogul are patru tipuri și se pot adăuga și edita altele", async ({
+test("catalogul are șase tipuri și se pot adăuga și edita altele", async ({
   page,
 }, testInfo) => {
   await login(page);
-  await page.getByRole("link", { name: "Tipuri filtre", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Tipuri de filtre", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Tipuri de filtre", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.locator(".catalog-card").filter({ hasText: "Demonstrativ" }),
-  ).toHaveCount(4);
+  const initialTypes = [
+    "Sedimente",
+    "Carbon activ",
+    "Postcarbon",
+    "Membrană osmoză",
+    "Carbon bloc",
+    "Remineralizare",
+  ];
+  for (const name of initialTypes) {
+    await expect(
+      page.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await expect(page.getByText(/demo|mediu local/i)).toHaveCount(0);
   await page.screenshot({
     path: `.dev/catalog-${testInfo.project.name}.png`,
     fullPage: true,
@@ -83,6 +104,7 @@ test("catalogul are patru tipuri și se pot adăuga și edita altele", async ({
   await page.getByLabel("Denumire tip").fill(name);
   await page.getByLabel("Perioadă de valabilitate").fill("3");
   await page.getByRole("button", { name: "Salvează tipul" }).click();
+  await expect(page).toHaveURL(/\/tipuri-filtre$/);
   const card = page
     .locator(".catalog-card")
     .filter({ has: page.getByRole("heading", { name, exact: true }) });
@@ -115,7 +137,7 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await first.getByLabel("Data instalării aparatului").fill("2026-11-20");
   await first
     .getByLabel("Tip filtru")
-    .selectOption({ label: "Sedimente (demo) · 2 luni" });
+    .selectOption({ label: "Sedimente · 2 luni" });
   await first
     .getByLabel("Data instalării / ultimului schimb al filtrului")
     .fill("2026-12-31");
@@ -127,14 +149,14 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await first
     .getByLabel("Tip filtru")
     .nth(1)
-    .selectOption({ label: "Postcarbon (demo) · 6 luni" });
+    .selectOption({ label: "Postcarbon · 6 luni" });
   await page.getByRole("button", { name: "Adaugă încă un aparat" }).click();
   const second = page.getByRole("group", { name: "Aparatul 2", exact: true });
   await expect(second.getByLabel("Denumire aparat")).toBeFocused();
   await second.getByLabel("Data instalării aparatului").fill("2026-12-01");
   await second
     .getByLabel("Tip filtru")
-    .selectOption({ label: "Carbon activ (demo) · 4 luni" });
+    .selectOption({ label: "Carbon activ · 4 luni" });
   await second
     .getByLabel("Data instalării / ultimului schimb al filtrului")
     .fill("2026-12-02");
@@ -144,7 +166,7 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "Salvează clientul" }).click();
-  await expect(page.getByRole("status")).toContainText("au fost salvate");
+  await expect(page.getByRole("status")).toContainText("Client salvat.");
   const appliance1 = page.getByRole("table", {
     name: "Filtrele aparatului Aparat 1",
   });
@@ -163,7 +185,7 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
     .first()
     .fill("2027-01-05");
   await page.getByRole("button", { name: "Salvează aparatul" }).click();
-  await expect(page.getByRole("status")).toContainText("au fost actualizate");
+  await expect(page.getByRole("status")).toContainText("Aparat actualizat.");
   await page.reload();
   await expect(appliance1).toContainText("05 mar. 2027");
   await expect(appliance1).toContainText("20 mai 2027");
@@ -174,12 +196,12 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await page.getByLabel("Data instalării aparatului").fill("2027-01-07");
   await page
     .getByLabel("Tip filtru")
-    .selectOption({ label: "Sedimente (demo) · 2 luni" });
+    .selectOption({ label: "Sedimente · 2 luni" });
   await page
     .getByLabel("Data instalării / ultimului schimb al filtrului")
     .fill("2027-01-07");
   await page.getByRole("button", { name: "Salvează aparatul" }).click();
-  await expect(page.getByRole("status")).toContainText("a fost adăugat");
+  await expect(page.getByRole("status")).toContainText("Aparat adăugat.");
   await expect(
     page.getByRole("table", { name: "Filtrele aparatului Aparat 3" }),
   ).toContainText("07 mar. 2027");
@@ -212,7 +234,7 @@ test("validarea păstrează datele și notificările rămân în pregătire", as
   );
   await page.getByRole("link", { name: "Notificări", exact: true }).click();
   await expect(
-    page.getByText("Trimiterea emailurilor nu este încă activată."),
+    page.getByText("Trimiterea emailurilor este dezactivată."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Actualizează lista" }).click();
   await expect(

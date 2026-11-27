@@ -25,7 +25,6 @@ export default async function CustomersPage({
     <>
       <PageHeading
         title="Clienți"
-        description="Date de contact, locații și filtre, organizate într-un singur loc."
         action={
           <ButtonLink href="/clienti/nou">
             <Plus size={18} />
@@ -103,11 +102,9 @@ export default async function CustomersPage({
         ) : (
           <EmptyState
             icon={<Users size={26} />}
-            title={query ? "Niciun client găsit" : "Primul client începe aici"}
+            title={query ? "Niciun client găsit" : "Niciun client"}
           >
-            {query
-              ? "Încearcă un alt nume sau număr de telefon."
-              : "Adaugă clientul, locația și filtrele pe care vrei să le urmărești."}
+            {query ? "Încearcă alt nume, telefon sau email." : null}
           </EmptyState>
         )}
       </section>

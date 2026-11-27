@@ -12,10 +12,7 @@ export default async function NewFilterTypePage() {
       <Link href="/tipuri-filtre" className="breadcrumb">
         Tipuri filtre / Tip nou
       </Link>
-      <PageHeading
-        title="Adaugă un tip de filtru"
-        description="Definește valabilitatea o singură dată. Termenele se vor calcula la fiecare instalare."
-      />
+      <PageHeading title="Adaugă tip de filtru" />
       <FilterTypeForm />
     </>
   );

@@ -7,18 +7,15 @@ import { EmptyState, FilterBadge } from "./ui";
 export function FilterTable({
   rows,
   today,
+  emptyTitle = "Niciun filtru",
 }: {
   rows: FilterRow[];
   today: string;
+  emptyTitle?: string;
 }) {
   if (!rows.length)
     return (
-      <EmptyState
-        icon={<SlidersHorizontal size={25} />}
-        title="Niciun filtru în această listă"
-      >
-        Filtrele apar aici după ce salvezi aparatele clientului.
-      </EmptyState>
+      <EmptyState icon={<SlidersHorizontal size={25} />} title={emptyTitle} />
     );
   return (
     <div className="table-scroll">
@@ -62,7 +59,7 @@ export function FilterTable({
                   )}
                   {!filter.filterTypeId && !filter.applianceId && (
                     <span className="table-secondary">
-                      Înregistrare veche · instalare de verificat
+                      Dată de instalare necunoscută
                     </span>
                   )}
                 </td>

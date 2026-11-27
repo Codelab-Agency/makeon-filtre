@@ -13,13 +13,20 @@ import {
   listCustomers,
   listFilters,
   getCustomer,
+  recordFilterReplacement,
   updateAppliance,
 } from "../src/modules/customers/repository";
 import {
+  getPreparedReminder,
   listNotifications,
   prepareReminders,
 } from "../src/modules/notifications/service";
 import type { LegacyCustomerInput } from "../src/modules/customers/validation";
+import {
+  addDays,
+  calculateExpiry,
+  todayInBucharest,
+} from "../src/modules/maintenance/dates";
 
 const client = new PGlite();
 const db = drizzle(client, { schema });
@@ -70,6 +77,111 @@ afterAll(async () => {
 });
 
 describe("persistență PostgreSQL", () => {
+  it("înregistrează un singur schimb, istoricul și anularea notificării vechi", async () => {
+    const today = todayInBucharest();
+    const { filters: _legacy, ...contact } = input();
+    const installation = {
+      filterTypeId: typeId,
+      filterTypeVersion: 1,
+      installedOn: addDays(today, -100),
+    };
+    const applianceInput = {
+      name: "Purificator",
+      installedOn: installation.installedOn,
+      sanitationOn: null,
+      filters: [
+        installation,
+        { ...installation, installedOn: addDays(today, -10) },
+      ],
+    };
+    const customerId = await createCustomer(
+      db,
+      { ...contact, appliances: [applianceInput] },
+      actor,
+    );
+    const before = (await getCustomer(db, customerId))!;
+    const [target, other] = before.filters;
+    const [appliance] = before.appliances;
+    expect(await prepareReminders(db, today)).toMatchObject({ prepared: 1 });
+    const [notice] = await listNotifications(db);
+    expect(await getPreparedReminder(db, notice.id)).toMatchObject({
+      customerId,
+      equipment: applianceInput.name,
+      installedOn: installation.installedOn,
+      expiresOn: target.expiresOn,
+      overdue: true,
+    });
+    await db
+      .update(schema.filterTypes)
+      .set({ validityMonths: 3, version: 2 })
+      .where(eq(schema.filterTypes.id, typeId));
+
+    const replacement = {
+      filterId: target.id,
+      cycleId: target.cycleId,
+      changedOn: today,
+    };
+    expect(
+      await recordFilterReplacement(
+        db,
+        { ...replacement, changedOn: addDays(today, 1) },
+        actor,
+      ),
+    ).toEqual({ status: "date" });
+    expect(
+      await recordFilterReplacement(
+        db,
+        { ...replacement, changedOn: installation.installedOn },
+        actor,
+      ),
+    ).toEqual({ status: "date" });
+    const expiresOn = calculateExpiry(today, 3);
+    expect(await recordFilterReplacement(db, replacement, actor)).toEqual({
+      status: "saved",
+      expiresOn,
+    });
+    expect(await recordFilterReplacement(db, replacement, actor)).toEqual({
+      status: "stale",
+    });
+    expect(
+      await updateAppliance(
+        db,
+        customerId,
+        appliance.id,
+        appliance.version,
+        applianceInput,
+        actor,
+      ),
+    ).toBe(false);
+
+    const after = (await getCustomer(db, customerId))!;
+    expect(
+      after.filters.find((filter) => filter.id === target.id),
+    ).toMatchObject({ installedOn: today, expiresOn, validityMonths: 3 });
+    expect(after.filters.find((filter) => filter.id === other.id)).toEqual(
+      other,
+    );
+    expect(
+      await db
+        .select()
+        .from(schema.filterHistory)
+        .where(eq(schema.filterHistory.filterId, target.id)),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: "installation",
+          expiresOn: target.expiresOn,
+        }),
+        expect.objectContaining({ source: "replacement", expiresOn }),
+      ]),
+    );
+    expect(await db.select().from(schema.filterHistory)).toHaveLength(3);
+    expect(await listNotifications(db)).toMatchObject([
+      { status: "cancelled", expiresOn: target.expiresOn },
+    ]);
+    expect(await getPreparedReminder(db, notice.id)).toBeNull();
+  });
+
   it("salvează aparate cu numere diferite de filtre și editează un singur termen", async () => {
     const selection = {
       filterTypeId: typeId,

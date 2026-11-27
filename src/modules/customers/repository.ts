@@ -179,6 +179,7 @@ async function recordFilterHistory(
   db: Pick<Database, "insert">,
   rows: Pick<typeof filters.$inferSelect, "id" | "cycleId" | "expiresOn">[],
   userId: string,
+  source = "installation",
 ) {
   const dated = rows.flatMap(({ id, cycleId, expiresOn }) =>
     expiresOn
@@ -187,7 +188,7 @@ async function recordFilterHistory(
             filterId: id,
             cycleId,
             expiresOn,
-            source: "installation",
+            source,
             createdBy: userId,
           },
         ]
@@ -210,6 +211,85 @@ async function cancelPreparedReminders(
         eq(notifications.status, "prepared"),
       ),
     );
+}
+
+async function replaceFilterCycle(
+  db: Pick<Database, "update" | "insert">,
+  slot: Pick<typeof filters.$inferSelect, "id" | "cycleId">,
+  row: ReturnType<typeof resolveFilterType>,
+  userId: string,
+  source?: string,
+) {
+  const [updated] = await db
+    .update(filters)
+    .set({ ...row, cycleId: sql`gen_random_uuid()` })
+    .where(eq(filters.id, slot.id))
+    .returning();
+  await cancelPreparedReminders(db, slot);
+  await recordFilterHistory(db, [updated], userId, source);
+  return row.expiresOn;
+}
+
+export async function recordFilterReplacement(
+  db: Database,
+  input: { filterId: string; cycleId: string; changedOn: string },
+  userId: string,
+) {
+  if (input.changedOn > todayInBucharest()) return { status: "date" } as const;
+  return db.transaction(async (tx) => {
+    // The appliance editor acquires this lock before it locks filter rows.
+    const [appliance] = await tx
+      .select({ id: appliances.id })
+      .from(appliances)
+      .innerJoin(filters, eq(filters.applianceId, appliances.id))
+      .where(eq(filters.id, input.filterId))
+      .for("update", { of: appliances });
+    const [slot] = await tx
+      .select(getTableColumns(filters))
+      .from(filters)
+      .innerJoin(locations, eq(filters.locationId, locations.id))
+      .innerJoin(customers, eq(locations.customerId, customers.id))
+      .where(
+        and(
+          eq(filters.id, input.filterId),
+          eq(filters.cycleId, input.cycleId),
+          eq(filters.active, true),
+          eq(customers.active, true),
+        ),
+      )
+      .for("update", { of: filters });
+    if (!slot) return { status: "stale" } as const;
+    if (!slot.filterTypeId || !slot.installedOn)
+      return { status: "type" } as const;
+    if (input.changedOn <= slot.installedOn) return { status: "date" } as const;
+
+    const [type] = await loadFilterTypes(tx, [
+      { filterTypeId: slot.filterTypeId },
+    ]);
+    if (!type?.active) return { status: "type" } as const;
+    const row = resolveFilterType(
+      {
+        filterTypeId: type.id,
+        filterTypeVersion: type.version,
+        installedOn: input.changedOn,
+      },
+      [type],
+    );
+    const expiresOn = await replaceFilterCycle(
+      tx,
+      slot,
+      row,
+      userId,
+      "replacement",
+    );
+    if (appliance) {
+      await tx
+        .update(appliances)
+        .set({ version: sql`${appliances.version} + 1` })
+        .where(eq(appliances.id, appliance.id));
+    }
+    return { status: "saved", expiresOn } as const;
+  });
 }
 
 export async function getAppliance(
@@ -300,13 +380,7 @@ export async function updateAppliance(
         await recordFilterHistory(tx, [created], userId);
         continue;
       }
-      const [updated] = await tx
-        .update(filters)
-        .set({ ...row, cycleId: sql`gen_random_uuid()` })
-        .where(eq(filters.id, slot.id))
-        .returning();
-      await cancelPreparedReminders(tx, slot);
-      await recordFilterHistory(tx, [updated], userId);
+      await replaceFilterCycle(tx, slot, row, userId);
     }
 
     for (const slot of existing.values()) {

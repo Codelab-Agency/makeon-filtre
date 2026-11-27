@@ -5,6 +5,7 @@ import {
   filters,
   customers,
   locations,
+  appliances,
   filterHistory,
 } from "@/db/schema";
 import { listFilters } from "@/modules/customers/repository";
@@ -100,4 +101,50 @@ export async function listNotifications(db: Database) {
     .innerJoin(customers, eq(locations.customerId, customers.id))
     .orderBy(asc(notifications.createdAt))
     .limit(100);
+}
+
+export async function getPreparedReminder(
+  db: Database,
+  id: string,
+  today = todayInBucharest(),
+) {
+  const [reminder] = await db
+    .select({
+      customerId: customers.id,
+      customer: customers.name,
+      phone: customers.phone,
+      recipient: notifications.recipient,
+      equipment: sql<
+        string | null
+      >`coalesce(${appliances.name}, ${filters.equipment})`,
+      filter: filters.name,
+      installedOn: filters.installedOn,
+      expiresOn: filters.expiresOn,
+      address: locations.address,
+      city: locations.city,
+      kind: notifications.kind,
+    })
+    .from(notifications)
+    .innerJoin(filters, eq(notifications.filterId, filters.id))
+    .leftJoin(appliances, eq(filters.applianceId, appliances.id))
+    .innerJoin(locations, eq(filters.locationId, locations.id))
+    .innerJoin(customers, eq(locations.customerId, customers.id))
+    .where(
+      and(
+        eq(notifications.id, id),
+        eq(notifications.status, "prepared"),
+        eq(notifications.cycleId, filters.cycleId),
+        eq(notifications.recipient, customers.email),
+        eq(filters.active, true),
+        eq(customers.active, true),
+      ),
+    )
+    .limit(1);
+  if (
+    !reminder?.expiresOn ||
+    !["overdue", "expires_soon"].includes(reminder.kind)
+  )
+    return null;
+  const { expiresOn, kind, ...details } = reminder;
+  return { ...details, expiresOn, overdue: expiresOn < today };
 }

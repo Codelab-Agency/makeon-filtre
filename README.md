@@ -4,6 +4,8 @@ Aplicație internă pentru evidența clienților și mentenanța filtrelor de ap
 
 Un client poate avea mai multe aparate, fiecare cu propria dată de instalare. Adaugi filtrele din catalog și introduci data instalării sau a ultimului schimb pentru fiecare. Aplicația calculează termenul din valabilitatea tipului ales.
 
+Pentru a continua lucrul pe alt calculator, citește [handoff-ul proiectului](HANDOFF.md).
+
 ## Pornire locală
 
 Node.js 22+ și npm. Pe Windows PowerShell:
@@ -28,10 +30,11 @@ Fără `DATABASE_URL`, aplicația folosește PostgreSQL local prin PGlite, cu da
 - Client cu date de contact, locație și mai multe aparate.
 - Configurație editabilă per aparat, cu număr liber de filtre și dată opțională de igienizare.
 - Căutare clienți, fișă client și liste paginate de filtre.
-- Pregătirea notificărilor fără expediere, cu protecție contra dublurilor.
+- Înregistrarea schimbului pe fiecare filtru, cu termen nou și istoric.
+- Pregătirea notificărilor și previzualizarea emailurilor pentru client și echipă.
 - Schemă PostgreSQL, migrări și teste automate.
 
-Tipurile și intervalele inițiale sunt exemple. Emailurile reale, programările, confirmarea schimburilor ulterioare, facturarea și integrarea Oblio urmează în etapele următoare.
+Tipurile și intervalele inițiale sunt exemple. Expedierea automată, programarea reviziilor și facturarea prin Oblio sunt în lucru.
 
 ## Testare pe Vercel
 

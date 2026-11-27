@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { getCustomer } from "@/modules/customers/repository";
 import { formatDate, todayInBucharest } from "@/modules/maintenance/dates";
 import { FilterTable } from "@/components/filter-table";
+import { FilterReplacement } from "@/components/filter-replacement";
 import { PageHeading } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 
@@ -24,6 +25,7 @@ export default async function CustomerPage({
   const customer = await getCustomer(await getDb(), id);
   if (!customer) notFound();
   const { creat, aparat } = await searchParams;
+  const today = todayInBucharest();
   const standalone = customer.filters.filter((filter) => !filter.applianceId);
   const serviceDate = (date: string | null) =>
     date ? formatDate(date) : "De stabilit";
@@ -148,6 +150,12 @@ export default async function CustomerPage({
                               {filter.validityMonths} luni
                             </span>
                           )}
+                          <FilterReplacement
+                            filterId={filter.id}
+                            cycleId={filter.cycleId}
+                            installedOn={filter.installedOn}
+                            today={today}
+                          />
                         </td>
                         <td>{serviceDate(filter.installedOn)}</td>
                         <td>{serviceDate(filter.expiresOn)}</td>
@@ -167,7 +175,7 @@ export default async function CustomerPage({
               <h2>Filtrele clientului</h2>
             </div>
           </div>
-          <FilterTable rows={standalone} today={todayInBucharest()} />
+          <FilterTable rows={standalone} today={today} showReplacement />
         </section>
       )}
       {customer.notes && (

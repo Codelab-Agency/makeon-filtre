@@ -57,7 +57,7 @@ export default async function FiltersPage({
             </Link>
           ))}
         </nav>
-        <FilterTable rows={rows} today={today} />
+        <FilterTable rows={rows} today={today} showReplacement />
       </section>
       <nav className="pagination" aria-label="Pagini filtre">
         {page > 1 && (

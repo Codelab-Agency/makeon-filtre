@@ -8,10 +8,18 @@ import { requireUser } from "@/lib/session";
 import {
   applianceSchema,
   createCustomerSchema,
+  manualDate,
   newApplianceSchema,
   type CustomerFormState,
 } from "./validation";
-import { addAppliance, createCustomer, updateAppliance } from "./repository";
+import {
+  addAppliance,
+  createCustomer,
+  recordFilterReplacement,
+  updateAppliance,
+} from "./repository";
+
+export type FilterReplacementState = { expiresOn?: string; error?: string };
 
 function parseJson(value: FormDataEntryValue | null): unknown {
   try {
@@ -140,4 +148,44 @@ export async function updateApplianceAction(
   }
   revalidatePath("/", "layout");
   redirect(`/clienti/${customerId}?aparat=actualizat`);
+}
+
+export async function recordFilterReplacementAction(
+  filterId: string,
+  cycleId: string,
+  _state: FilterReplacementState,
+  form: FormData,
+): Promise<FilterReplacementState> {
+  const user = await requireUser();
+  if (
+    !z.uuid().safeParse(filterId).success ||
+    !z.uuid().safeParse(cycleId).success
+  ) {
+    return { error: "Filtrul nu este disponibil." };
+  }
+  const changedOn = manualDate.safeParse(form.get("changedOn"));
+  if (!changedOn.success) return { error: "Alege o dată validă." };
+
+  let result;
+  try {
+    result = await recordFilterReplacement(
+      await getDb(),
+      { filterId, cycleId, changedOn: changedOn.data },
+      user.id,
+    );
+  } catch {
+    return { error: "Schimbul nu a putut fi salvat. Încearcă din nou." };
+  }
+
+  switch (result.status) {
+    case "date":
+      return { error: "Alege o dată după ultima instalare și cel târziu azi." };
+    case "stale":
+      return { error: "Filtrul a fost modificat. Reîncarcă pagina." };
+    case "type":
+      return { error: "Tipul de filtru nu mai este disponibil." };
+    case "saved":
+      revalidatePath("/", "layout");
+      return { expiresOn: result.expiresOn };
+  }
 }

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import Link from "next/link";
 import { Bell, RefreshCw } from "lucide-react";
 import { getDb } from "@/db";
 import { requireUser } from "@/lib/session";
@@ -78,6 +79,14 @@ export default async function NotificationsPage() {
                       <span className="badge badge-neutral">
                         {statuses[row.status]}
                       </span>
+                      {row.status === "prepared" && (
+                        <Link
+                          className="text-link mt-2 block"
+                          href={`/notificari/${row.id}`}
+                        >
+                          Vezi emailurile
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

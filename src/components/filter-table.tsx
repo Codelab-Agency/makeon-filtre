@@ -3,15 +3,18 @@ import { SlidersHorizontal } from "lucide-react";
 import type { FilterRow } from "@/modules/customers/repository";
 import { formatDate, daysUntil } from "@/modules/maintenance/dates";
 import { EmptyState, FilterBadge } from "./ui";
+import { FilterReplacement } from "./filter-replacement";
 
 export function FilterTable({
   rows,
   today,
   emptyTitle = "Niciun filtru",
+  showReplacement = false,
 }: {
   rows: FilterRow[];
   today: string;
   emptyTitle?: string;
+  showReplacement?: boolean;
 }) {
   if (!rows.length)
     return (
@@ -61,6 +64,14 @@ export function FilterTable({
                     <span className="table-secondary">
                       Dată de instalare necunoscută
                     </span>
+                  )}
+                  {showReplacement && (
+                    <FilterReplacement
+                      filterId={filter.id}
+                      cycleId={filter.cycleId}
+                      installedOn={filter.installedOn}
+                      today={today}
+                    />
                   )}
                 </td>
                 <td>

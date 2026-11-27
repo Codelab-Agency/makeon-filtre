@@ -1,4 +1,10 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  addDays,
+  calculateExpiry,
+  formatDate,
+  todayInBucharest,
+} from "../../src/modules/maintenance/dates";
 
 let authenticatedCookies:
   Awaited<ReturnType<BrowserContext["cookies"]>> | undefined;
@@ -212,9 +218,76 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await expect(page.getByRole("cell", { name: "4 filtre" })).toBeVisible();
 });
 
-test("validarea păstrează datele și notificările rămân în pregătire", async ({
+test("înregistrează schimbul din lista de filtre și din fișa clientului", async ({
   page,
-}) => {
+}, testInfo) => {
+  await login(page);
+  const today = todayInBucharest();
+  const installed = addDays(today, -150);
+  const name = `Client schimb ${testInfo.project.name}`;
+  await page.goto("/clienti/nou");
+  await page.getByLabel("Nume client sau firmă").fill(name);
+  await page.getByLabel("Telefon").fill("0700000000");
+  await page.getByLabel("Adresă").fill("Strada Test 22");
+  await page.getByLabel("Localitate").fill("Oraș Test");
+  await page.getByLabel("Data instalării aparatului").fill(installed);
+  await page
+    .getByLabel("Tip filtru")
+    .selectOption({ label: "Sedimente · 2 luni" });
+  await page
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .fill(installed);
+  await page
+    .getByRole("button", { name: "Adaugă filtru", exact: true })
+    .click();
+  await page
+    .getByLabel("Tip filtru")
+    .nth(1)
+    .selectOption({ label: "Carbon activ · 4 luni" });
+  await page
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .nth(1)
+    .fill(installed);
+  await page.getByRole("button", { name: "Salvează clientul" }).click();
+  await expect(page.getByRole("status")).toContainText("Client salvat.");
+
+  await page.goto("/filtre?stare=overdue");
+  const rows = page.getByRole("row").filter({ hasText: name });
+  const sediment = rows.filter({ hasText: "Sedimente" });
+  await sediment.getByText("Înregistrează schimbul", { exact: true }).click();
+  await expect(sediment.getByLabel("Data schimbului")).toHaveValue(today);
+  await sediment.getByRole("button", { name: "Confirmă schimbul" }).click();
+  await expect(sediment).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await rows.getByRole("link", { name, exact: true }).click();
+
+  const appliance = page.getByRole("table", {
+    name: "Filtrele aparatului Aparat 1",
+  });
+  const carbon = appliance.getByRole("row").filter({ hasText: "Carbon activ" });
+  await expect(carbon).toContainText(formatDate(calculateExpiry(installed, 4)));
+  await carbon.getByText("Înregistrează schimbul", { exact: true }).click();
+  const yesterday = addDays(today, -1);
+  await carbon.getByLabel("Data schimbului").fill(yesterday);
+  await carbon.getByRole("button", { name: "Confirmă schimbul" }).click();
+  await expect(carbon.getByRole("status")).toContainText(
+    formatDate(calculateExpiry(yesterday, 4)),
+  );
+  await carbon.getByText("Înregistrează schimbul", { exact: true }).click();
+  await expect(carbon.getByLabel("Data schimbului")).toHaveValue(today);
+  await page.reload();
+  await expect(carbon).toContainText(formatDate(calculateExpiry(yesterday, 4)));
+  await expect(
+    appliance.getByRole("row").filter({ hasText: "Sedimente" }),
+  ).toContainText(formatDate(calculateExpiry(today, 2)));
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("validarea păstrează datele formularului", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "Adaugă client", exact: true }).click();
   await page.getByLabel("Nume client sau firmă").fill("Client de verificare");
@@ -232,19 +305,55 @@ test("validarea păstrează datele și notificările rămân în pregătire", as
     "aria-invalid",
     "true",
   );
+  await page.getByRole("button", { name: "Deconectare", exact: true }).click();
+  await expect(page).toHaveURL(/autentificare/);
+  await page.goto("/clienti");
+  await expect(page).toHaveURL(/autentificare/);
+  authenticatedCookies = undefined;
+});
+
+test("notificările rămân în pregătire și ambele emailuri se pot vedea", async ({
+  page,
+}, testInfo) => {
+  await login(page);
   await page.getByRole("link", { name: "Notificări", exact: true }).click();
   await expect(
     page.getByText("Trimiterea emailurilor este dezactivată."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Actualizează lista" }).click();
   await expect(
-    page.getByRole("cell", { name: "Pregătit", exact: true }).first(),
+    page.getByText("Pregătit", { exact: true }).first(),
   ).toBeVisible();
   const count = await page.locator("tbody tr").count();
   await page.getByRole("button", { name: "Actualizează lista" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(count);
-  await page.getByRole("button", { name: "Deconectare", exact: true }).click();
-  await expect(page).toHaveURL(/autentificare/);
-  await page.goto("/clienti");
-  await expect(page).toHaveURL(/autentificare/);
+  const notification = page
+    .getByRole("row")
+    .filter({ hasText: "Client Nord" })
+    .first();
+  await notification.getByRole("link", { name: "Vezi emailurile" }).click();
+  const customerEmail = page.frameLocator('iframe[title="Email către client"]');
+  await expect(
+    customerEmail.getByText(
+      "Echipa Makeon vă va contacta pentru a programa revizia.",
+    ),
+  ).toBeVisible();
+  await expect(
+    customerEmail.getByText("Client Nord", { exact: true }),
+  ).toBeVisible();
+  const teamEmail = page.frameLocator('iframe[title="Email către echipă"]');
+  await expect(
+    teamEmail.getByText("Client Nord necesită programare pentru revizie."),
+  ).toBeVisible();
+  await expect(
+    teamEmail.getByText("client1@example.test", { exact: true }),
+  ).toBeVisible();
+  const customerLink = teamEmail.getByRole("link", {
+    name: "Deschide fișa clientului",
+  });
+  await expect(customerLink).toBeVisible();
+  await page.screenshot({
+    path: `.dev/reminder-emails-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
 });

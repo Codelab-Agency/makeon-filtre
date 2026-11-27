@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { randomUUID } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { dash } from "@better-auth/infra";
 import { getDb, isLocalDatabase } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -19,6 +20,7 @@ async function createAuth() {
   const baseURL =
     process.env.BETTER_AUTH_URL ||
     (local ? "http://127.0.0.1:3000" : undefined);
+  const dashboardKey = process.env.BETTER_AUTH_API_KEY?.trim();
   if (!secret || secret.length < 32 || !baseURL)
     throw new Error(
       "Configurează BETTER_AUTH_SECRET și BETTER_AUTH_URL înainte de autentificare.",
@@ -27,6 +29,7 @@ async function createAuth() {
     appName: "Makeon Service",
     baseURL,
     secret,
+    plugins: dashboardKey ? [dash({ apiKey: dashboardKey })] : [],
     database: drizzleAdapter(await getDb(), { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,

@@ -12,6 +12,7 @@ const env = {
   NEXT_DIST_DIR: ".next-e2e",
   BETTER_AUTH_URL: "http://127.0.0.1:3100",
   BETTER_AUTH_SECRET: "isolated-e2e-fixture-secret-not-for-production-2026",
+  BETTER_AUTH_API_KEY: "",
 };
 
 const seed = spawn(

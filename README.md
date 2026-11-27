@@ -41,3 +41,9 @@ Tipurile și intervalele inițiale sunt exemple. Emailurile reale, programările
 4. Importă repo-ul în Vercel cu presetul Next.js. În setările proiectului adaugă `DATABASE_URL` pentru ramura de test, `BETTER_AUTH_SECRET` cu o valoare aleatorie de minimum 32 de caractere și `BETTER_AUTH_URL` cu originea HTTPS a aplicației.
 
 Păstrează credențialele în `.env.local` și în setările Vercel. Comenzile de administrare se rulează local, pe ramura Neon de test.
+
+## Better Auth Dashboard
+
+Pentru a conecta proiectul la Better Auth Dashboard, adaugă `BETTER_AUTH_API_KEY` în mediul Vercel pe care vrei să îl administrezi și redeployează. În dashboard, completează domeniul aplicației fără slash la final și calea `/api/auth`, apoi apasă **Retry connection**. Cheia se copiază din proiectul Better Auth și se păstrează ca variabilă privată pe server.
+
+Cheia activează accesul dashboardului la conturile și sesiunile din acel mediu. Login-ul Makeon folosește în continuare `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` și `DATABASE_URL`.

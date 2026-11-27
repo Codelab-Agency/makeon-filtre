@@ -1,0 +1,2 @@
+ALTER TABLE "filters" DROP CONSTRAINT "filter_installation_consistent";--> statement-breakpoint
+ALTER TABLE "filters" ADD CONSTRAINT "filter_installation_consistent" CHECK (("filters"."filter_type_id" is null and "filters"."installed_on" is null and "filters"."validity_months" is null) or ("filters"."filter_type_id" is not null and "filters"."installed_on" is not null and "filters"."validity_months" is not null and "filters"."validity_months" between 1 and 120));

@@ -1,0 +1,43 @@
+# Makeon Service
+
+Aplicație internă pentru evidența clienților și mentenanța filtrelor de apă. Next.js, TypeScript, Tailwind CSS, Drizzle ORM, Better Auth și PostgreSQL, pregătită pentru Neon și Vercel.
+
+Un client poate avea mai multe aparate, fiecare cu propria dată de instalare. Adaugi filtrele din catalog și introduci data instalării sau a ultimului schimb pentru fiecare. Aplicația calculează termenul din valabilitatea tipului ales.
+
+## Pornire locală
+
+Node.js 22+ și npm. Pe Windows PowerShell:
+
+```powershell
+npm.cmd ci
+npm.cmd run db:seed
+npm.cmd run dev
+```
+
+Deschide `http://127.0.0.1:3000`.
+
+Cont demonstrativ local: **demo@example.test** / **Demo-local-2026!**. Datele sunt fictive, iar acest cont nu se creează în Neon sau producție.
+
+Fără `DATABASE_URL`, aplicația folosește PostgreSQL local prin PGlite, cu date persistente în `.dev/data`. Oprește serverul înainte de a rula alte scripturi care deschid aceeași bază locală.
+
+## Funcționalități disponibile
+
+- Autentificare internă și deconectare; înscriere publică închisă.
+- Panou cu clienți, filtre active, expirări apropiate și restante.
+- Patru tipuri demonstrative editabile, cu posibilitatea de a crea tipuri noi.
+- Client cu date de contact, locație și mai multe aparate.
+- Configurație editabilă per aparat, cu număr liber de filtre și dată opțională de igienizare.
+- Căutare clienți, fișă client și liste paginate de filtre.
+- Pregătirea notificărilor fără expediere, cu protecție contra dublurilor.
+- Schemă PostgreSQL, migrări și teste automate.
+
+Tipurile și intervalele inițiale sunt exemple. Emailurile reale, programările, confirmarea schimburilor ulterioare, facturarea și integrarea Oblio urmează în etapele următoare.
+
+## Testare pe Vercel
+
+1. Creează o ramură Neon de test. Copiază `.env.example` în `.env.local`, apoi setează `DATABASE_URL` cu adresa pooled și `DATABASE_URL_UNPOOLED` cu adresa directă a ramurii.
+2. Aplică migrările cu `npm run db:migrate`. Pentru cele patru tipuri demonstrative rulează `npm run db:init-catalog`.
+3. Completează variabilele `BOOTSTRAP_ADMIN_*` în `.env.local` și rulează `npm run admin:create` pentru contul de test. Șterge aceste variabile după ce ai creat contul.
+4. Importă repo-ul în Vercel cu presetul Next.js. În setările proiectului adaugă `DATABASE_URL` pentru ramura de test, `BETTER_AUTH_SECRET` cu o valoare aleatorie de minimum 32 de caractere și `BETTER_AUTH_URL` cu originea HTTPS a aplicației.
+
+Păstrează credențialele în `.env.local` și în setările Vercel. Comenzile de administrare se rulează local, pe ramura Neon de test.

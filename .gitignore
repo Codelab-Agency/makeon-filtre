@@ -1,0 +1,15 @@
+.dev/
+/engineering/
+/templates/
+node_modules/
+.next/
+.next-e2e/
+next-env.d.ts
+out/
+coverage/
+playwright-report/
+test-results/
+.env*
+!.env.example
+*.tsbuildinfo
+.vercel/

@@ -17,7 +17,11 @@ export default async function NewCustomerPage() {
         Clienți / Client nou
       </Link>
       <PageHeading title="Adaugă client" />
-      <CustomerForm submissionId={randomUUID()} types={types} />
+      <CustomerForm
+        submissionId={randomUUID()}
+        initialLocationId={randomUUID()}
+        types={types}
+      />
     </>
   );
 }

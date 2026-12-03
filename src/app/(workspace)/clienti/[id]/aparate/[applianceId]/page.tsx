@@ -5,7 +5,10 @@ import { getDb } from "@/db";
 import { requireUser } from "@/lib/session";
 import { PageHeading } from "@/components/ui";
 import { ApplianceEditor } from "@/modules/customers/appliance-editor";
-import { getAppliance } from "@/modules/customers/repository";
+import {
+  getAppliance,
+  listCustomerLocations,
+} from "@/modules/customers/repository";
 import { listFilterTypes } from "@/modules/filter-types/repository";
 
 export const metadata = { title: "Editează aparatul" };
@@ -23,9 +26,10 @@ export default async function EditAppliancePage({
   )
     notFound();
   const db = await getDb();
-  const [appliance, types] = await Promise.all([
+  const [appliance, types, locations] = await Promise.all([
     getAppliance(db, id, applianceId),
     listFilterTypes(db),
+    listCustomerLocations(db, id),
   ]);
   if (!appliance) notFound();
   return (
@@ -39,8 +43,10 @@ export default async function EditAppliancePage({
         applianceId={applianceId}
         version={appliance.version}
         types={types}
+        locations={locations}
         initial={{
           name: appliance.name,
+          locationId: appliance.locationId,
           installedOn: appliance.installedOn,
           filters: appliance.filters.map((filter) => ({
             key: filter.id,

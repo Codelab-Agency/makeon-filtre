@@ -3,7 +3,7 @@ import { formatDate } from "@/modules/maintenance/dates";
 type Reminder = {
   customer: string;
   phone: string;
-  recipient: string;
+  recipient: string | null;
   equipment: string | null;
   filter: string;
   installedOn: string | null;
@@ -138,7 +138,7 @@ export function renderReminderEmails(reminder: Reminder) {
       fields: [
         ...fields,
         ["Telefon", reminder.phone],
-        ["Email", reminder.recipient],
+        ["Email", reminder.recipient ?? "—"],
       ],
       nextStep: "Contactează clientul pentru a stabili data reviziei.",
       customerUrl: reminder.customerUrl,

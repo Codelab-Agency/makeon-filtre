@@ -8,7 +8,7 @@ import {
   serializeAppliance,
   type FilterOption,
 } from "./appliance-fields";
-import type { ApplianceDraft } from "./validation";
+import type { ApplianceDraft, LocationOption } from "./validation";
 
 export function ApplianceEditor({
   customerId,
@@ -16,12 +16,14 @@ export function ApplianceEditor({
   version,
   initial,
   types,
+  locations,
 }: {
   customerId: string;
   applianceId: string;
   version?: number;
   initial: ApplianceDraft;
   types: FilterOption[];
+  locations: LocationOption[];
 }) {
   const [draft, setDraft] = useState(initial);
   const [state, action, pending] = useActionState(
@@ -57,6 +59,7 @@ export function ApplianceEditor({
           id="edit-appliance"
           value={draft}
           types={types}
+          locations={locations}
           onChange={setDraft}
           error={(field) => state.errors?.[field]?.[0]}
         />

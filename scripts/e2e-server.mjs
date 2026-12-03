@@ -14,6 +14,16 @@ const env = {
   BETTER_AUTH_SECRET: "isolated-e2e-fixture-secret-not-for-production-2026",
   BETTER_AUTH_API_KEY: "",
   CRON_SECRET: "",
+  RESEND_API_KEY: "",
+  EMAIL_FROM: "",
+  REMINDER_TEAM_EMAIL: "team@example.test",
+  REMINDER_EMAIL_DELIVERY_ENABLED: "false",
+  OBLIO_CLIENT_ID: "",
+  OBLIO_CLIENT_SECRET: "",
+  OBLIO_COMPANY_CIF: "",
+  OBLIO_INVOICE_SERIES: "",
+  OBLIO_SUBSCRIPTION_PRODUCT_CODE: "",
+  BILLING_REMINDER_EMAIL: "",
 };
 
 const seed = spawn(

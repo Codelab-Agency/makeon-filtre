@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Bell, RefreshCw } from "lucide-react";
 import { getDb } from "@/db";
 import { requireUser } from "@/lib/session";
+import { getReminderConfig } from "@/modules/notifications/config";
 import {
   listNotifications,
   prepareReminders,
+  teamKind,
 } from "@/modules/notifications/service";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { formatDate } from "@/modules/maintenance/dates";
@@ -15,12 +17,17 @@ export const metadata = { title: "Notificări" };
 async function prepareAction() {
   "use server";
   await requireUser();
-  await prepareReminders(await getDb());
+  await prepareReminders(
+    await getDb(),
+    undefined,
+    getReminderConfig().teamEmail,
+  );
   revalidatePath("/notificari");
 }
 
 export default async function NotificationsPage() {
   await requireUser();
+  const { delivery } = getReminderConfig();
   const rows = await listNotifications(await getDb());
   const statuses: Record<string, string> = {
     prepared: "Pregătit",
@@ -44,12 +51,14 @@ export default async function NotificationsPage() {
           </form>
         }
       />
-      <div className="notice">
-        <Bell size={20} />
-        <div>
-          <strong>Trimiterea emailurilor este dezactivată.</strong>
+      {!delivery && (
+        <div className="notice">
+          <Bell size={20} />
+          <div>
+            <strong>Trimiterea emailurilor este dezactivată.</strong>
+          </div>
         </div>
-      </div>
+      )}
       <section className="panel">
         {rows.length ? (
           <div className="table-scroll">
@@ -69,7 +78,12 @@ export default async function NotificationsPage() {
                       <strong className="table-primary">{row.customer}</strong>
                       <span className="table-secondary">{row.name}</span>
                     </td>
-                    <td>{row.recipient}</td>
+                    <td>
+                      {row.recipient}
+                      <span className="table-secondary">
+                        {row.kind === teamKind ? "Echipă" : "Client"}
+                      </span>
+                    </td>
                     <td>
                       {row.expiresOn
                         ? formatDate(row.expiresOn)

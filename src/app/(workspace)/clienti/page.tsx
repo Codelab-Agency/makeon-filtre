@@ -10,10 +10,10 @@ export const metadata = { title: "Clienți" };
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; pagina?: string }>;
+  searchParams: Promise<{ q?: string; pagina?: string; sters?: string }>;
 }) {
   await requireUser();
-  const { q = "", pagina } = await searchParams;
+  const { q = "", pagina, sters } = await searchParams;
   const page = Math.min(
     10000,
     Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1),
@@ -32,6 +32,11 @@ export default async function CustomersPage({
           </ButtonLink>
         }
       />
+      {sters === "1" && (
+        <p role="status" className="success-notice">
+          Client șters.
+        </p>
+      )}
       <section className="panel">
         <div className="list-toolbar">
           <form className="search-form" action="/clienti">

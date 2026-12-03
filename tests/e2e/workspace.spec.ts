@@ -40,6 +40,16 @@ async function login(page: Page) {
   authenticatedCookies = await page.context().cookies();
 }
 
+async function addSecondaryLocation(page: Page) {
+  const secondary = page.getByRole("group", { name: "Locația 2", exact: true });
+  const add = page.getByRole("button", { name: "Adaugă locație", exact: true });
+  await expect(async () => {
+    if (!(await secondary.isVisible())) await add.click();
+    await expect(secondary).toBeVisible({ timeout: 750 });
+  }).toPass({ timeout: 15_000 });
+  return secondary;
+}
+
 test("acces intern, parolă greșită și înscriere publică închisă", async ({
   page,
   request,
@@ -133,12 +143,23 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
 }, testInfo) => {
   await login(page);
   await page.getByRole("link", { name: "Adaugă client", exact: true }).click();
+  const secondary = await addSecondaryLocation(page);
+  await expect(secondary.getByLabel("Denumire locație")).toBeFocused();
   const name = `Client E2E ${testInfo.project.name}`;
   await page.getByLabel("Nume client sau firmă").fill(name);
   await page.getByLabel("Telefon").fill("0700000000");
   await page.getByLabel("Email", { exact: true }).fill("e2e@example.test");
-  await page.getByLabel("Adresă").fill("Strada Test 22");
-  await page.getByLabel("Localitate").fill("Oraș Test");
+  await page.getByLabel("CUI", { exact: true }).fill("RO12345678");
+  await page.getByLabel("Țară", { exact: true }).fill("România");
+  await page.getByLabel("Județ", { exact: true }).fill("Brașov");
+  await page.locator("#billingCity").fill("Râșnov");
+  await page.getByLabel("Adresă de facturare").fill("Bulevardul Facturare 3");
+  const primary = page.getByRole("group", { name: "Locația principală" });
+  await primary.getByLabel("Adresă").fill("Strada Test 22");
+  await primary.getByLabel("Localitate").fill("Oraș Test");
+  await secondary.getByLabel("Denumire locație").fill("Atelier");
+  await secondary.getByLabel("Adresă").fill("Strada Atelierului 5");
+  await secondary.getByLabel("Localitate").fill("Oraș Atelier");
   const first = page.getByRole("group", { name: "Aparatul 1", exact: true });
   await first.getByLabel("Data instalării aparatului").fill("2026-11-20");
   await first
@@ -159,6 +180,9 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await page.getByRole("button", { name: "Adaugă încă un aparat" }).click();
   const second = page.getByRole("group", { name: "Aparatul 2", exact: true });
   await expect(second.getByLabel("Denumire aparat")).toBeFocused();
+  await second.getByLabel("Locație aparat").selectOption({
+    label: "Atelier · Strada Atelierului 5 · Oraș Atelier",
+  });
   await second.getByLabel("Data instalării aparatului").fill("2026-12-01");
   await second
     .getByLabel("Tip filtru")
@@ -173,6 +197,17 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   ).toBe(true);
   await page.getByRole("button", { name: "Salvează clientul" }).click();
   await expect(page.getByRole("status")).toContainText("Client salvat.");
+  await expect(page.getByText("CUI RO12345678")).toBeVisible();
+  await expect(page.getByText("Bulevardul Facturare 3")).toBeVisible();
+  await expect(
+    page.getByText("Râșnov, Brașov, România", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article", { name: "Aparat 1", exact: true }),
+  ).toContainText("Strada Test 22");
+  await expect(
+    page.getByRole("article", { name: "Aparat 2", exact: true }),
+  ).toContainText("Strada Atelierului 5");
   const appliance1 = page.getByRole("table", {
     name: "Filtrele aparatului Aparat 1",
   });
@@ -198,6 +233,9 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await expect(appliance2).toContainText("02 apr. 2027");
 
   await page.getByRole("link", { name: "Adaugă aparat", exact: true }).click();
+  await expect(
+    page.getByLabel("Locație aparat").locator("option:checked"),
+  ).toContainText("Strada Test 22");
   await page.getByLabel("Denumire aparat").fill("Aparat 3");
   await page.getByLabel("Data instalării aparatului").fill("2027-01-07");
   await page
@@ -218,6 +256,169 @@ test("client cu aparate diferite și date individuale pe filtre", async ({
   await expect(page.getByRole("cell", { name: "4 filtre" })).toBeVisible();
 });
 
+test("adaugă un sediu pe un client existent și mută aparatul", async ({
+  page,
+}, testInfo) => {
+  await login(page);
+  const [name, primaryAddress] =
+    testInfo.project.name === "desktop"
+      ? ["Client Sud", "Aleea Parcului 7"]
+      : ["Atelier Vest", "Strada Castanilor 3"];
+  await page.goto(`/clienti?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Adaugă locație", exact: true }).click();
+  const site = await addSecondaryLocation(page);
+  await site.getByLabel("Denumire locație").fill("Birou Nord");
+  await site.getByLabel("Adresă").fill("Strada Biroului 6");
+  await site.getByLabel("Localitate").fill("Oraș Birou");
+  await page.getByLabel("CUI", { exact: true }).fill("RO86753210");
+  await page.getByLabel("Țară", { exact: true }).fill("România");
+  const county = page.getByLabel("Județ", { exact: true });
+  await county.fill("Sibiu");
+  await page.locator("#billingCity").fill("Sibiu");
+  await county.fill("Bucuresti");
+  const sector = page.getByRole("combobox", {
+    name: "Localitate",
+    exact: true,
+  });
+  await expect(sector).toHaveValue("");
+  await expect(sector.locator("option")).toHaveText([
+    "Alege sectorul",
+    "Sector 1",
+    "Sector 2",
+    "Sector 3",
+    "Sector 4",
+    "Sector 5",
+    "Sector 6",
+  ]);
+  await page.getByRole("button", { name: "Salvează datele" }).click();
+  await expect(
+    page.getByText("Alege un sector din București.", { exact: true }),
+  ).toBeVisible();
+  await sector.selectOption("Sector 6");
+  await page.getByLabel("Adresă de facturare").fill("Strada Facturării 24");
+  await page.getByRole("button", { name: "Salvează datele" }).click();
+  await expect(page.getByRole("status")).toContainText("Date salvate.");
+  await expect(page.getByText("CUI RO86753210")).toBeVisible();
+  await expect(page.getByText("Strada Facturării 24")).toBeVisible();
+  await expect(
+    page.getByText("Sector 6, București, România", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Adaugă aparat", exact: true }).click();
+  for (const [firstLabel, secondLabel] of [
+    ["Denumire aparat", "Data instalării aparatului"],
+    ["Tip filtru", "Data instalării / ultimului schimb al filtrului"],
+  ]) {
+    const [first, second] = await Promise.all([
+      page.getByLabel(firstLabel).boundingBox(),
+      page.getByLabel(secondLabel).boundingBox(),
+    ]);
+    expect(first && second).toBeTruthy();
+    if (testInfo.project.name === "desktop")
+      expect(second!.y).toBeCloseTo(first!.y, 0);
+    else expect(second!.y).toBeGreaterThan(first!.y + first!.height);
+  }
+  await page.getByLabel("Denumire aparat").fill("Aparat de birou");
+  const dropdown = page.getByLabel("Locație aparat");
+  await expect(dropdown.locator("option")).toHaveCount(2);
+  await dropdown.selectOption({
+    label: "Birou Nord · Strada Biroului 6 · Oraș Birou",
+  });
+  await page.getByLabel("Data instalării aparatului").fill("2026-10-10");
+  await page
+    .getByLabel("Tip filtru")
+    .selectOption({ label: "Sedimente · 2 luni" });
+  await page
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .fill("2026-10-10");
+  await page.getByRole("button", { name: "Salvează aparatul" }).click();
+  await expect(page.getByRole("status")).toContainText("Aparat adăugat.");
+  const card = page.getByRole("article", { name: "Aparat de birou" });
+  await expect(card).toContainText("Strada Biroului 6");
+  await card.getByRole("link", { name: "Editează Aparat de birou" }).click();
+  await expect(dropdown.locator("option:checked")).toContainText("Birou Nord");
+  await dropdown.selectOption({ index: 0 });
+  await page.getByRole("button", { name: "Salvează aparatul" }).click();
+  await expect(page.getByRole("status")).toContainText("Aparat actualizat.");
+  await page.reload();
+  await expect(card).toContainText(primaryAddress);
+  await expect(card).toContainText("10 dec. 2026");
+  await expect(page.getByText("Strada Facturării 24")).toBeVisible();
+  await page
+    .getByRole("link", { name: "Editează datele", exact: true })
+    .click();
+  await expect(county).toHaveValue("București");
+  await expect(sector).toHaveValue("Sector 6");
+});
+
+test("configurează abonamentul lunar fără a emite facturi", async ({
+  page,
+}, testInfo) => {
+  const fixtureId =
+    testInfo.project.name === "desktop"
+      ? "00000000-0000-4000-8000-000000000001"
+      : "00000000-0000-4000-8000-000000000002";
+  const path = `/clienti/${fixtureId}/abonament`;
+  await page.goto(path);
+  await expect(page).toHaveURL(/\/autentificare/);
+  await login(page);
+  await page.goto(`/clienti/${fixtureId}`);
+  await page
+    .getByRole("link", { name: "Abonament și facturi", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Abonament și facturi", exact: true }),
+  ).toBeVisible();
+  const tariff = page.getByLabel("Tarif lunar total (lei)");
+  await tariff.fill("0");
+  await page.getByLabel("Data primei facturi").fill("2027-01-15");
+  const submit = page.getByRole("button", { name: "Salvează abonamentul" });
+  await submit.click();
+  await expect(
+    page.getByText("Tariful lunar trebuie să fie mai mare ca zero.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await tariff.fill("149,95");
+  await page
+    .getByLabel("Cod client în Oblio")
+    .fill(`TEST-${testInfo.project.name}`);
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Abonament salvat.");
+  await page.goto(path);
+  await expect(tariff).toHaveValue("149,95");
+  await expect(page.getByLabel("Data primei facturi")).toHaveValue(
+    "2027-01-15",
+  );
+  await expect(page.getByLabel("Cod client în Oblio")).toHaveValue(
+    `TEST-${testInfo.project.name}`,
+  );
+  await expect(
+    page.getByText("Oblio neconfigurat.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Vezi facturile" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Data primei facturi").fill(todayInBucharest());
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Abonament salvat.");
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "De facturat", exact: true }),
+  ).toBeVisible();
+  await page.locator(`a[href="${path}"]`).click();
+  await expect(
+    page.getByText("Configurează emiterea în Oblio și codul clientului."),
+  ).toBeVisible();
+  await page.getByRole("checkbox", { name: "Abonament activ" }).uncheck();
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Abonament salvat.");
+  await page.reload();
+  await expect(
+    page.getByRole("checkbox", { name: "Abonament activ" }),
+  ).not.toBeChecked();
+});
+
 test("înregistrează schimbul din lista de filtre și din fișa clientului", async ({
   page,
 }, testInfo) => {
@@ -228,8 +429,9 @@ test("înregistrează schimbul din lista de filtre și din fișa clientului", as
   await page.goto("/clienti/nou");
   await page.getByLabel("Nume client sau firmă").fill(name);
   await page.getByLabel("Telefon").fill("0700000000");
-  await page.getByLabel("Adresă").fill("Strada Test 22");
-  await page.getByLabel("Localitate").fill("Oraș Test");
+  const location = page.getByRole("group", { name: "Locația principală" });
+  await location.getByLabel("Adresă").fill("Strada Test 22");
+  await location.getByLabel("Localitate").fill("Oraș Test");
   await page.getByLabel("Data instalării aparatului").fill(installed);
   await page
     .getByLabel("Tip filtru")
@@ -248,15 +450,39 @@ test("înregistrează schimbul din lista de filtre și din fișa clientului", as
     .getByLabel("Data instalării / ultimului schimb al filtrului")
     .nth(1)
     .fill(installed);
+  const futureInstallation = addDays(today, 5);
+  await page
+    .getByRole("button", { name: "Adaugă filtru", exact: true })
+    .click();
+  await page
+    .getByLabel("Tip filtru")
+    .nth(2)
+    .selectOption({ label: "Postcarbon · 6 luni" });
+  await page
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .nth(2)
+    .fill(futureInstallation);
   await page.getByRole("button", { name: "Salvează clientul" }).click();
   await expect(page.getByRole("status")).toContainText("Client salvat.");
 
   await page.goto("/filtre?stare=overdue");
   const rows = page.getByRole("row").filter({ hasText: name });
   const sediment = rows.filter({ hasText: "Sedimente" });
-  await sediment.getByText("Înregistrează schimbul", { exact: true }).click();
-  await expect(sediment.getByLabel("Data schimbului")).toHaveValue(today);
-  await sediment.getByRole("button", { name: "Confirmă schimbul" }).click();
+  const trigger = sediment
+    .getByRole("cell")
+    .last()
+    .getByRole("button", { name: "Schimb filtru", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Înregistrează schimbul" });
+  await expect(trigger).toBeInViewport();
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Data schimbului")).toHaveValue(today);
+  await expect(dialog.getByText("Sedimente", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Confirmă schimbul" }).click();
   await expect(sediment).toHaveCount(0);
   await expect(rows).toHaveCount(1);
   await rows.getByRole("link", { name, exact: true }).click();
@@ -264,19 +490,34 @@ test("înregistrează schimbul din lista de filtre și din fișa clientului", as
   const appliance = page.getByRole("table", {
     name: "Filtrele aparatului Aparat 1",
   });
+  await expect(
+    appliance.getByRole("columnheader", { name: "Stare" }),
+  ).toBeVisible();
+  const planned = appliance.getByRole("row").filter({ hasText: "Postcarbon" });
+  await expect(planned).toContainText(formatDate(futureInstallation));
+  await expect(planned).toContainText("Instalare viitoare");
+  await expect(
+    planned.getByRole("button", { name: "Schimb filtru" }),
+  ).toBeDisabled();
   const carbon = appliance.getByRole("row").filter({ hasText: "Carbon activ" });
   await expect(carbon).toContainText(formatDate(calculateExpiry(installed, 4)));
-  await carbon.getByText("Înregistrează schimbul", { exact: true }).click();
+  await expect(carbon).toContainText(/\d+ zile întârziere/);
+  await expect(carbon.getByText("Expirat", { exact: true })).toBeVisible();
+  const carbonTrigger = carbon.getByRole("button", { name: "Schimb filtru" });
+  await carbonTrigger.click();
   const yesterday = addDays(today, -1);
-  await carbon.getByLabel("Data schimbului").fill(yesterday);
-  await carbon.getByRole("button", { name: "Confirmă schimbul" }).click();
+  await dialog.getByLabel("Data schimbului").fill(yesterday);
+  await dialog.getByRole("button", { name: "Confirmă schimbul" }).click();
   await expect(carbon.getByRole("status")).toContainText(
     formatDate(calculateExpiry(yesterday, 4)),
   );
-  await carbon.getByText("Înregistrează schimbul", { exact: true }).click();
-  await expect(carbon.getByLabel("Data schimbului")).toHaveValue(today);
+  await carbonTrigger.click();
+  await expect(dialog.getByLabel("Data schimbului")).toHaveValue(today);
+  await dialog.getByRole("button", { name: "Renunță", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await page.reload();
   await expect(carbon).toContainText(formatDate(calculateExpiry(yesterday, 4)));
+  await expect(carbon.getByText("În termen", { exact: true })).toBeVisible();
   await expect(
     appliance.getByRole("row").filter({ hasText: "Sedimente" }),
   ).toContainText(formatDate(calculateExpiry(today, 2)));
@@ -285,6 +526,137 @@ test("înregistrează schimbul din lista de filtre și din fișa clientului", as
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("șterge un filtru, un aparat și clientul doar după confirmare", async ({
+  page,
+}, testInfo) => {
+  await login(page);
+  const name = `Client ștergere ${testInfo.project.name}`;
+  await page.goto("/clienti/nou");
+  await page.getByLabel("Nume client sau firmă").fill(name);
+  await page.getByLabel("Telefon").fill("0700000000");
+  const primary = page.getByRole("group", { name: "Locația principală" });
+  await primary.getByLabel("Adresă").fill("Strada Test 9");
+  await primary.getByLabel("Localitate").fill("Sibiu");
+  const first = page.getByRole("group", { name: "Aparatul 1", exact: true });
+  await first.getByLabel("Denumire aparat").fill("Aparat păstrat");
+  await first.getByLabel("Data instalării aparatului").fill("2025-01-01");
+  await first
+    .getByLabel("Tip filtru")
+    .selectOption({ label: "Sedimente · 2 luni" });
+  await first
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .fill("2025-01-01");
+  await first
+    .getByRole("button", { name: "Adaugă filtru", exact: true })
+    .click();
+  await first
+    .getByLabel("Tip filtru")
+    .nth(1)
+    .selectOption({ label: "Postcarbon · 6 luni" });
+  await page.getByRole("button", { name: "Adaugă încă un aparat" }).click();
+  const second = page.getByRole("group", { name: "Aparatul 2", exact: true });
+  await second.getByLabel("Denumire aparat").fill("Aparat de șters");
+  await second.getByLabel("Data instalării aparatului").fill("2025-01-01");
+  await second
+    .getByLabel("Tip filtru")
+    .selectOption({ label: "Carbon activ · 4 luni" });
+  await second
+    .getByLabel("Data instalării / ultimului schimb al filtrului")
+    .fill("2025-01-01");
+  await page.getByRole("button", { name: "Salvează clientul" }).click();
+  await expect(page.getByRole("status")).toContainText("Client salvat.");
+  const customerPath = new URL(page.url()).pathname;
+
+  await page.goto("/filtre");
+  const customerRows = page.getByRole("row").filter({
+    has: page.getByRole("link", { name, exact: true }),
+  });
+  const targetRow = customerRows.filter({ hasText: "Sedimente" });
+  const trigger = targetRow.getByRole("button", {
+    name: "Șterge filtru Sedimente",
+  });
+  await trigger.click();
+  const filterDialog = page.getByRole("dialog", { name: "Ștergi filtrul?" });
+  await expect(filterDialog).toBeVisible();
+  await expect(
+    filterDialog.getByRole("button", { name: "Renunță", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(filterDialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(targetRow).toBeVisible();
+  await trigger.click();
+  await filterDialog
+    .getByRole("button", { name: "Șterge", exact: true })
+    .click();
+  await expect(targetRow).toHaveCount(0);
+  await expect(customerRows).toHaveCount(2);
+  await page.reload();
+  await expect(customerRows).toHaveCount(2);
+
+  await page.goto(customerPath);
+  const retained = page.getByRole("article", {
+    name: "Aparat păstrat",
+    exact: true,
+  });
+  const removed = page.getByRole("article", {
+    name: "Aparat de șters",
+    exact: true,
+  });
+  const appliancePath = (await removed.getByRole("link").getAttribute("href"))!;
+  await expect(retained).toContainText("Postcarbon");
+  await expect(retained).not.toContainText("Sedimente");
+  await retained
+    .getByRole("button", { name: "Șterge filtru Postcarbon" })
+    .click();
+  await filterDialog
+    .getByRole("button", { name: "Renunță", exact: true })
+    .click();
+  await expect(retained).toContainText("Postcarbon");
+  await removed
+    .getByRole("button", { name: "Șterge aparat Aparat de șters" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Ștergi aparatul?" })
+    .getByRole("button", { name: "Șterge", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Aparat șters.");
+  await expect(removed).toHaveCount(0);
+  await expect(retained).toBeVisible();
+  await page.goto(appliancePath);
+  await expect(
+    page.getByRole("heading", { name: "Pagină negăsită", exact: true }),
+  ).toBeVisible();
+  await page.goto("/filtre");
+  await expect(customerRows).toHaveCount(1);
+  await expect(customerRows).toContainText("Postcarbon");
+
+  await page.goto(customerPath);
+  await page.getByRole("button", { name: `Șterge client ${name}` }).click();
+  const customerDialog = page.getByRole("dialog", { name: "Ștergi clientul?" });
+  await expect(customerDialog).toContainText(
+    "Istoricul și facturile se păstrează.",
+  );
+  expect(
+    await customerDialog.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= window.innerWidth;
+    }),
+  ).toBe(true);
+  await customerDialog
+    .getByRole("button", { name: "Șterge", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Client șters.");
+  await page.goto(`/clienti?q=${encodeURIComponent(name)}`);
+  await expect(page.getByText("Niciun client găsit")).toBeVisible();
+  await page.goto(customerPath);
+  await expect(
+    page.getByRole("heading", { name: "Pagină negăsită", exact: true }),
+  ).toBeVisible();
+  await page.goto("/filtre");
+  await expect(customerRows).toHaveCount(0);
 });
 
 test("validarea păstrează datele formularului", async ({ page }) => {
@@ -327,6 +699,9 @@ test("notificările rămân în pregătire și ambele emailuri se pot vedea", as
   const count = await page.locator("tbody tr").count();
   await page.getByRole("button", { name: "Actualizează lista" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(count);
+  await expect(
+    page.getByRole("cell", { name: /team@example.test Echipă/ }).first(),
+  ).toBeVisible();
   const notification = page
     .getByRole("row")
     .filter({ hasText: "Client Nord" })

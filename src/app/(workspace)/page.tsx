@@ -12,14 +12,16 @@ import { addDays, todayInBucharest } from "@/modules/maintenance/dates";
 import { requireUser } from "@/lib/session";
 import { ButtonLink, PageHeading } from "@/components/ui";
 import { FilterTable } from "@/components/filter-table";
+import { dueBillingCustomers } from "@/modules/billing/workflow";
 
 export default async function Dashboard() {
   await requireUser();
   const db = await getDb();
   const today = todayInBucharest();
-  const [overview, attention] = await Promise.all([
+  const [overview, attention, toBill] = await Promise.all([
     getOverview(db, today),
     listFilters(db, { dueBefore: addDays(today, 14), limit: 8 }),
+    dueBillingCustomers(db, today, 25),
   ]);
   const stats = [
     {
@@ -71,6 +73,25 @@ export default async function Dashboard() {
           </article>
         ))}
       </section>
+      {toBill.length > 0 && (
+        <section className="panel mb-5">
+          <div className="panel-heading">
+            <h2>De facturat</h2>
+          </div>
+          <ul className="grid gap-3 px-6 py-5">
+            {toBill.map((customer) => (
+              <li key={customer.id}>
+                <Link
+                  className="text-link"
+                  href={`/clienti/${customer.id}/abonament`}
+                >
+                  {customer.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="panel">
         <div className="panel-heading">
           <div>

@@ -2,11 +2,14 @@ import { Database, FileText, Mail } from "lucide-react";
 import { PageHeading } from "@/components/ui";
 import { isLocalDatabase } from "@/db";
 import { requireUser } from "@/lib/session";
+import { getReminderConfig } from "@/modules/notifications/config";
+import { getOblioConfig } from "@/modules/billing/oblio";
 
 export const metadata = { title: "Setări" };
 
 export default async function SettingsPage() {
   await requireUser();
+  const { delivery } = getReminderConfig();
   let resendStatus = "Cheie lipsă";
   if (process.env.RESEND_API_KEY?.trim()) {
     resendStatus = process.env.EMAIL_FROM?.trim()
@@ -23,12 +26,12 @@ export default async function SettingsPage() {
       icon: Mail,
       title: "Resend",
       status: resendStatus,
-      detail: "Trimitere inactivă",
+      detail: delivery ? "Trimitere activată" : "Trimitere inactivă",
     },
     {
       icon: FileText,
       title: "Oblio",
-      status: "Neconectat",
+      status: getOblioConfig() ? "Configurat" : "Neconfigurat",
     },
   ];
   return (

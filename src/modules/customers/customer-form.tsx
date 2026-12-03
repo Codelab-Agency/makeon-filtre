@@ -12,6 +12,12 @@ import {
 import { createCustomerAction } from "./actions";
 import type { CustomerFormState } from "./validation";
 import {
+  CustomerBillingFields,
+  CustomerLocationFields,
+  emptyBillingDraft,
+  newLocation,
+} from "./customer-profile-fields";
+import {
   ApplianceFields,
   newAppliance,
   serializeAppliance,
@@ -20,9 +26,11 @@ import {
 
 export function CustomerForm({
   submissionId,
+  initialLocationId,
   types,
 }: {
   submissionId: string;
+  initialLocationId: string;
   types: FilterOption[];
 }) {
   const [state, action, pending] = useActionState<CustomerFormState, FormData>(
@@ -32,13 +40,13 @@ export function CustomerForm({
   const [appliances, setAppliances] = useState([
     { key: 0, draft: newAppliance("Aparat 1") },
   ]);
+  const [locations, setLocations] = useState([newLocation(initialLocationId)]);
+  const [billing, setBilling] = useState(emptyBillingDraft);
   const [values, setValues] = useState<Record<string, string>>({
     name: "",
     type: "person",
     phone: "",
     email: "",
-    address: "",
-    city: "",
     notes: "",
   });
   const key = useRef(1);
@@ -175,24 +183,27 @@ export function CustomerForm({
               <MapPin size={20} />
             </span>
             <div>
-              <h2>Locație</h2>
+              <h2>Locații</h2>
             </div>
           </div>
-          <div className="form-grid">
-            {field("address", "Adresă", {
-              required: true,
-              placeholder: "Stradă, număr, bloc, apartament",
-              autoComplete: "street-address",
-              className: "full-width",
-            })}
-            {field("city", "Localitate", {
-              required: true,
-              placeholder: "Ex. Brașov",
-              autoComplete: "address-level2",
-              className: "full-width",
-              maxLength: 100,
-            })}
-          </div>
+          <CustomerLocationFields
+            values={locations}
+            error={error}
+            onChange={(next) => {
+              setLocations(next);
+              setAppliances((previous) =>
+                previous.map((item) =>
+                  item.draft.locationId &&
+                  !next.some(({ id }) => id === item.draft.locationId)
+                    ? {
+                        ...item,
+                        draft: { ...item.draft, locationId: undefined },
+                      }
+                    : item,
+                ),
+              );
+            }}
+          />
         </section>
         <section className="panel form-panel">
           <div className="form-section-heading">
@@ -233,6 +244,7 @@ export function CustomerForm({
                   id={`appliance-${key}`}
                   value={draft}
                   types={types}
+                  locations={locations}
                   onChange={(value) =>
                     setAppliances((previous) =>
                       previous.map((item) =>
@@ -262,7 +274,13 @@ export function CustomerForm({
             Adaugă încă un aparat
           </button>
         </section>
-        <section className="panel form-panel">
+        <section className="panel form-panel grid gap-4">
+          <h2>Date de facturare</h2>
+          <CustomerBillingFields
+            values={billing}
+            onChange={setBilling}
+            error={error}
+          />
           <div className="field">
             <label htmlFor="notes">
               Observații <span className="optional">(opțional)</span>

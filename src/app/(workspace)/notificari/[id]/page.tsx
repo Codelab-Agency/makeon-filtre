@@ -4,6 +4,10 @@ import { z } from "zod";
 import { PageHeading } from "@/components/ui";
 import { getDb } from "@/db";
 import { requireUser } from "@/lib/session";
+import {
+  customerReminderUrl,
+  getReminderConfig,
+} from "@/modules/notifications/config";
 import { renderReminderEmails } from "@/modules/notifications/email-templates";
 import { getPreparedReminder } from "@/modules/notifications/service";
 
@@ -17,18 +21,22 @@ export default async function ReminderPreviewPage({
   await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const reminder = await getPreparedReminder(await getDb(), id);
+  const reminder = await getPreparedReminder(
+    await getDb(),
+    id,
+    undefined,
+    getReminderConfig().teamEmail,
+  );
   if (!reminder) notFound();
 
-  const path = `/clienti/${reminder.customerId}`;
-  const baseUrl = process.env.BETTER_AUTH_URL;
-  const customerUrl =
-    baseUrl && URL.canParse(path, baseUrl)
-      ? new URL(path, baseUrl).href
-      : undefined;
-  const emails = renderReminderEmails({ ...reminder, customerUrl });
+  const emails = renderReminderEmails({
+    ...reminder,
+    customerUrl: customerReminderUrl(reminder.customerId),
+  });
   const previews = [
-    { title: "Email către client", email: emails.customer },
+    ...(reminder.recipient
+      ? [{ title: "Email către client", email: emails.customer }]
+      : []),
     { title: "Email către echipă", email: emails.team },
   ];
 

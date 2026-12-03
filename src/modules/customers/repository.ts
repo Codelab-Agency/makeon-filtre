@@ -5,12 +5,11 @@ import {
   desc,
   eq,
   getTableColumns,
+  type SQL,
   ilike,
   inArray,
-  isNotNull,
   lt,
   lte,
-  notExists,
   or,
   sql,
 } from "drizzle-orm";
@@ -26,14 +25,27 @@ import {
 } from "@/db/schema";
 import {
   type ApplianceInput,
+  type BillingInput,
+  type CustomerDetailsInput,
   type CreateCustomerInput,
   type LegacyCustomerInput,
+  type LocationInput,
 } from "./validation";
 import {
   addDays,
   calculateExpiry,
   todayInBucharest,
 } from "@/modules/maintenance/dates";
+
+function billingValues({
+  cui,
+  billingAddress,
+  billingCity,
+  billingCounty,
+  billingCountry,
+}: BillingInput) {
+  return { cui, billingAddress, billingCity, billingCounty, billingCountry };
+}
 
 export async function createCustomer(
   db: Database,
@@ -49,11 +61,37 @@ export async function createCustomer(
         type: input.type,
         phone: input.phone,
         email: input.email,
+        ...("appliances" in input ? billingValues(input) : {}),
         notes: input.notes,
       })
       .onConflictDoNothing({ target: customers.id })
       .returning();
     if (!customer) return input.submissionId;
+    if ("appliances" in input) {
+      const locationIds = new Set(input.locations.map(({ id }) => id));
+      const first = input.locations[0];
+      if (!first) throw new Error("LOCATION_UNAVAILABLE");
+      await tx.insert(locations).values(
+        input.locations.map((location, index) => ({
+          id: location.id,
+          customerId: customer.id,
+          ...locationFields(location, index + 1),
+          position: index + 1,
+        })),
+      );
+      const types = await loadFilterTypes(
+        tx,
+        input.appliances.flatMap((appliance) => appliance.filters),
+      );
+      for (const appliance of input.appliances) {
+        const locationId = appliance.locationId ?? first.id;
+        if (!locationIds.has(locationId))
+          throw new Error("LOCATION_UNAVAILABLE");
+        await insertAppliance(tx, locationId, appliance, types, userId);
+      }
+      return customer.id;
+    }
+
     const [location] = await tx
       .insert(locations)
       .values({
@@ -62,17 +100,6 @@ export async function createCustomer(
         city: input.city,
       })
       .returning();
-
-    if ("appliances" in input) {
-      const types = await loadFilterTypes(
-        tx,
-        input.appliances.flatMap((appliance) => appliance.filters),
-      );
-      for (const appliance of input.appliances)
-        await insertAppliance(tx, location.id, appliance, types, userId);
-      return customer.id;
-    }
-
     const types = await loadFilterTypes(tx, input.filters);
     const rows = input.filters.map((filter) => ({
       ...resolveFilterType(filter, types),
@@ -87,6 +114,104 @@ export async function createCustomer(
   });
 }
 
+function locationFields(input: LocationInput, position: number) {
+  return {
+    label:
+      input.label ||
+      (position === 1 ? "Locația principală" : `Locația ${position}`),
+    address: input.address,
+    city: input.city,
+  };
+}
+
+export async function listCustomerLocations(
+  db: Pick<Database, "select">,
+  customerId: string,
+) {
+  return db
+    .select()
+    .from(locations)
+    .where(eq(locations.customerId, customerId))
+    .orderBy(
+      asc(locations.position),
+      asc(locations.createdAt),
+      asc(locations.id),
+    );
+}
+
+// Customer-level writes take this lock before touching appliances or billing.
+export async function lockActiveCustomer(
+  db: Pick<Database, "select">,
+  customerId: string,
+) {
+  const [customer] = await db
+    .select({ id: customers.id })
+    .from(customers)
+    .where(and(eq(customers.id, customerId), eq(customers.active, true)))
+    .for("share");
+  return Boolean(customer);
+}
+
+export async function updateCustomerDetails(
+  db: Database,
+  customerId: string,
+  version: number,
+  input: CustomerDetailsInput,
+) {
+  return db.transaction(async (tx) => {
+    const [customer] = await tx
+      .update(customers)
+      .set({
+        ...billingValues(input),
+        detailsVersion: sql`${customers.detailsVersion} + 1`,
+      })
+      .where(
+        and(
+          eq(customers.id, customerId),
+          eq(customers.detailsVersion, version),
+          eq(customers.active, true),
+        ),
+      )
+      .returning();
+    if (!customer) return false;
+
+    const current = await listCustomerLocations(tx, customerId);
+    const byId = new Map(current.map((location) => [location.id, location]));
+    let position = current.at(-1)?.position ?? 0;
+    for (const location of input.locations) {
+      if (location.isNew) {
+        position += 1;
+        await tx.insert(locations).values({
+          id: location.id,
+          customerId,
+          ...locationFields(location, position),
+          position,
+        });
+      } else {
+        const existing = byId.get(location.id);
+        if (!existing) throw new Error("LOCATION_UNAVAILABLE");
+        const fields = locationFields(location, existing.position);
+        if (
+          existing.label === fields.label &&
+          existing.address === fields.address &&
+          existing.city === fields.city
+        )
+          continue;
+        await tx
+          .update(locations)
+          .set(fields)
+          .where(
+            and(
+              eq(locations.id, location.id),
+              eq(locations.customerId, customerId),
+            ),
+          );
+      }
+    }
+    return true;
+  });
+}
+
 async function insertAppliance(
   db: Pick<Database, "insert">,
   locationId: string,
@@ -95,7 +220,7 @@ async function insertAppliance(
   userId: string,
   id?: string,
 ) {
-  const { filters: selections, ...details } = input;
+  const { filters: selections, locationId: _location, ...details } = input;
   const [appliance] = await db
     .insert(appliances)
     .values({ ...details, id, locationId })
@@ -124,11 +249,21 @@ export async function addAppliance(
   userId: string,
 ) {
   return db.transaction(async (tx) => {
+    if (!(await lockActiveCustomer(tx, customerId))) return false;
     const [location] = await tx
       .select({ id: locations.id })
       .from(locations)
-      .where(eq(locations.customerId, customerId))
-      .orderBy(asc(locations.createdAt), asc(locations.id))
+      .where(
+        and(
+          eq(locations.customerId, customerId),
+          input.locationId ? eq(locations.id, input.locationId) : undefined,
+        ),
+      )
+      .orderBy(
+        asc(locations.position),
+        asc(locations.createdAt),
+        asc(locations.id),
+      )
       .limit(1);
     if (!location) return false;
     const types = await loadFilterTypes(tx, input.filters);
@@ -301,8 +436,14 @@ export async function getAppliance(
     .select(getTableColumns(appliances))
     .from(appliances)
     .innerJoin(locations, eq(appliances.locationId, locations.id))
+    .innerJoin(customers, eq(locations.customerId, customers.id))
     .where(
-      and(eq(appliances.id, applianceId), eq(locations.customerId, customerId)),
+      and(
+        eq(appliances.id, applianceId),
+        eq(customers.id, customerId),
+        eq(customers.active, true),
+        eq(appliances.active, true),
+      ),
     )
     .limit(1);
   if (!appliance) return null;
@@ -323,14 +464,28 @@ export async function updateAppliance(
   userId: string,
 ) {
   return db.transaction(async (tx) => {
-    const { filters: selections, ...details } = input;
+    if (!(await lockActiveCustomer(tx, customerId))) return false;
+    const { filters: selections, locationId, ...details } = input;
+    if (locationId) {
+      const [location] = await tx
+        .select({ id: locations.id })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, locationId),
+            eq(locations.customerId, customerId),
+          ),
+        );
+      if (!location) throw new Error("LOCATION_UNAVAILABLE");
+    }
     const [saved] = await tx
       .update(appliances)
-      .set({ ...details, version: sql`${appliances.version} + 1` })
+      .set({ ...details, locationId, version: sql`${appliances.version} + 1` })
       .where(
         and(
           eq(appliances.id, applianceId),
           eq(appliances.version, version),
+          eq(appliances.active, true),
           inArray(
             appliances.locationId,
             tx
@@ -394,6 +549,116 @@ export async function updateAppliance(
   });
 }
 
+type ArchiveTarget =
+  | { kind: "customer"; customerId: string }
+  | { kind: "appliance"; customerId: string; applianceId: string }
+  | { kind: "filter"; customerId: string; filterId: string };
+
+async function archiveFilters(
+  db: Pick<Database, "select" | "update">,
+  scope: SQL,
+) {
+  const archived = await db
+    .update(filters)
+    .set({ active: false })
+    .where(and(scope, eq(filters.active, true)))
+    .returning();
+
+  await db
+    .update(notifications)
+    .set({ status: "cancelled" })
+    .where(
+      and(
+        eq(notifications.status, "prepared"),
+        inArray(
+          notifications.filterId,
+          db.select({ id: filters.id }).from(filters).where(scope),
+        ),
+      ),
+    );
+  return archived.length > 0;
+}
+
+export async function archiveRecord(db: Database, target: ArchiveTarget) {
+  return db.transaction(async (tx) => {
+    const locationIds = tx
+      .select({ id: locations.id })
+      .from(locations)
+      .where(eq(locations.customerId, target.customerId));
+
+    if (target.kind === "customer") {
+      const [customer] = await tx
+        .update(customers)
+        .set({ active: false })
+        .where(
+          and(eq(customers.id, target.customerId), eq(customers.active, true)),
+        )
+        .returning();
+      if (!customer) return false;
+      await tx
+        .update(appliances)
+        .set({ active: false })
+        .where(
+          and(
+            inArray(appliances.locationId, locationIds),
+            eq(appliances.active, true),
+          ),
+        );
+      await archiveFilters(tx, inArray(filters.locationId, locationIds));
+      return true;
+    }
+
+    if (!(await lockActiveCustomer(tx, target.customerId))) return false;
+    if (target.kind === "appliance") {
+      const [appliance] = await tx
+        .update(appliances)
+        .set({ active: false })
+        .where(
+          and(
+            eq(appliances.id, target.applianceId),
+            inArray(appliances.locationId, locationIds),
+            eq(appliances.active, true),
+          ),
+        )
+        .returning();
+      if (!appliance) return false;
+      await archiveFilters(tx, eq(filters.applianceId, appliance.id));
+      return true;
+    }
+
+    const scope = and(
+      eq(filters.id, target.filterId),
+      inArray(filters.locationId, locationIds),
+    )!;
+    const [filter] = await tx
+      .select({ applianceId: filters.applianceId })
+      .from(filters)
+      .where(and(scope, eq(filters.active, true)));
+    if (!filter) return false;
+    if (filter.applianceId) {
+      // Follow the editor's lock order. Bump its version only after success.
+      const [appliance] = await tx
+        .select({ id: appliances.id })
+        .from(appliances)
+        .where(
+          and(
+            eq(appliances.id, filter.applianceId),
+            eq(appliances.active, true),
+          ),
+        )
+        .for("update");
+      if (!appliance) return false;
+    }
+    if (!(await archiveFilters(tx, scope))) return false;
+    if (filter.applianceId)
+      await tx
+        .update(appliances)
+        .set({ version: sql`${appliances.version} + 1` })
+        .where(eq(appliances.id, filter.applianceId));
+    return true;
+  });
+}
+
 export async function listCustomers(db: Database, query = "", page = 1) {
   const search = query
     .trim()
@@ -408,13 +673,16 @@ export async function listCustomers(db: Database, query = "", page = 1) {
     .leftJoin(locations, eq(locations.customerId, customers.id))
     .leftJoin(filters, eq(filters.locationId, locations.id))
     .where(
-      search
-        ? or(
-            ilike(customers.name, `%${search}%`),
-            ilike(customers.phone, `%${search}%`),
-            ilike(customers.email, `%${search}%`),
-          )
-        : undefined,
+      and(
+        eq(customers.active, true),
+        search
+          ? or(
+              ilike(customers.name, `%${search}%`),
+              ilike(customers.phone, `%${search}%`),
+              ilike(customers.email, `%${search}%`),
+            )
+          : undefined,
+      ),
     )
     .groupBy(customers.id)
     .orderBy(desc(customers.createdAt), asc(customers.id))
@@ -423,7 +691,10 @@ export async function listCustomers(db: Database, query = "", page = 1) {
 }
 
 export async function getOverview(db: Database, today = todayInBucharest()) {
-  const [clientCount] = await db.select({ value: count() }).from(customers);
+  const [clientCount] = await db
+    .select({ value: count() })
+    .from(customers)
+    .where(eq(customers.active, true));
   const [summary] = await db
     .select({
       total: sql<number>`count(*)::int`,
@@ -446,8 +717,6 @@ export async function listFilters(
   options: {
     customerId?: string;
     dueBefore?: string;
-    requireEmail?: boolean;
-    unpreparedOnly?: boolean;
     status?: string;
     today?: string;
     limit?: number;
@@ -492,22 +761,6 @@ export async function listFilters(
         options.dueBefore
           ? lte(filters.expiresOn, options.dueBefore)
           : undefined,
-        options.requireEmail ? isNotNull(customers.email) : undefined,
-        options.unpreparedOnly
-          ? notExists(
-              db
-                .select({ id: notifications.id })
-                .from(notifications)
-                .where(
-                  and(
-                    eq(notifications.filterId, filters.id),
-                    eq(notifications.cycleId, filters.cycleId),
-                    eq(notifications.recipient, customers.email),
-                    sql`${notifications.kind} = case when ${filters.expiresOn} < ${today}::date then 'overdue' else 'expires_soon' end`,
-                  ),
-                ),
-            )
-          : undefined,
         options.status === "overdue"
           ? lt(filters.expiresOn, today)
           : options.status === "upcoming"
@@ -530,19 +783,16 @@ export async function getCustomer(db: Database, id: string) {
   const [customer] = await db
     .select()
     .from(customers)
-    .where(eq(customers.id, id))
+    .where(and(eq(customers.id, id), eq(customers.active, true)))
     .limit(1);
   if (!customer) return null;
   const customerFilters = await listFilters(db, { customerId: id });
-  const customerLocations = await db
-    .select()
-    .from(locations)
-    .where(eq(locations.customerId, id));
+  const customerLocations = await listCustomerLocations(db, id);
   const customerAppliances = await db
     .select(getTableColumns(appliances))
     .from(appliances)
     .innerJoin(locations, eq(appliances.locationId, locations.id))
-    .where(eq(locations.customerId, id))
+    .where(and(eq(locations.customerId, id), eq(appliances.active, true)))
     .orderBy(
       asc(appliances.createdAt),
       asc(appliances.name),

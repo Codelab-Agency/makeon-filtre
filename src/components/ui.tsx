@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { getFilterStatus } from "@/modules/maintenance/dates";
+import {
+  daysUntil,
+  formatDate,
+  getFilterStatus,
+} from "@/modules/maintenance/dates";
 
 export function PageHeading({
   title,
@@ -43,10 +47,16 @@ export function ButtonLink({
 export function FilterBadge({
   expiresOn,
   today,
+  installedOn,
 }: {
-  expiresOn: string;
+  expiresOn: string | null;
   today?: string;
+  installedOn?: string | null;
 }) {
+  if (installedOn && today && installedOn > today)
+    return <span className="badge badge-neutral">Instalare viitoare</span>;
+  if (!expiresOn)
+    return <span className="badge badge-neutral">Fără termen</span>;
   const status = getFilterStatus(expiresOn, today);
   return (
     <span className={cn("badge", `badge-${status}`)}>
@@ -56,6 +66,29 @@ export function FilterBadge({
           ? "Expiră curând"
           : "În termen"}
     </span>
+  );
+}
+
+export function FilterDeadline({
+  expiresOn,
+  today,
+}: {
+  expiresOn: string | null;
+  today: string;
+}) {
+  if (!expiresOn) return <strong className="date-cell">De stabilit</strong>;
+  const days = daysUntil(expiresOn, today);
+  return (
+    <>
+      <strong className="date-cell">{formatDate(expiresOn)}</strong>
+      <span className="table-secondary">
+        {days < 0
+          ? `${Math.abs(days)} ${Math.abs(days) === 1 ? "zi" : "zile"} întârziere`
+          : days === 0
+            ? "Astăzi"
+            : `Peste ${days} ${days === 1 ? "zi" : "zile"}`}
+      </span>
+    </>
   );
 }
 

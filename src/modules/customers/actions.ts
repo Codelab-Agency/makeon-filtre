@@ -8,18 +8,61 @@ import { requireUser } from "@/lib/session";
 import {
   applianceSchema,
   createCustomerSchema,
+  customerDetailsSchema,
   manualDate,
   newApplianceSchema,
   type CustomerFormState,
 } from "./validation";
 import {
   addAppliance,
+  archiveRecord,
   createCustomer,
   recordFilterReplacement,
   updateAppliance,
+  updateCustomerDetails,
 } from "./repository";
 
 export type FilterReplacementState = { expiresOn?: string; error?: string };
+
+const archiveTargetSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("customer"), customerId: z.uuid() }),
+  z.object({
+    kind: z.literal("appliance"),
+    customerId: z.uuid(),
+    applianceId: z.uuid(),
+  }),
+  z.object({
+    kind: z.literal("filter"),
+    customerId: z.uuid(),
+    filterId: z.uuid(),
+  }),
+]);
+
+export type RecordDeletionTarget = z.infer<typeof archiveTargetSchema>;
+export type RecordDeletionState = { error?: string; deleted?: boolean };
+
+export async function deleteRecordAction(
+  target: RecordDeletionTarget,
+  _state: RecordDeletionState,
+  _form: FormData,
+): Promise<RecordDeletionState> {
+  await requireUser();
+  const parsed = archiveTargetSchema.safeParse(target);
+  if (!parsed.success) return { error: "Înregistrarea nu a fost găsită." };
+  try {
+    if (!(await archiveRecord(await getDb(), parsed.data)))
+      return {
+        error: "Înregistrarea nu mai este disponibilă. Reîncarcă pagina.",
+      };
+  } catch {
+    return { error: "Ștergerea a eșuat. Încearcă din nou." };
+  }
+  revalidatePath("/", "layout");
+  if (parsed.data.kind === "customer") redirect("/clienti?sters=1");
+  if (parsed.data.kind === "appliance")
+    redirect(`/clienti/${parsed.data.customerId}?aparat=sters`);
+  return { deleted: true };
+}
 
 function parseJson(value: FormDataEntryValue | null): unknown {
   try {
@@ -38,6 +81,9 @@ function validationErrors(error: z.ZodError): CustomerFormState {
 }
 
 function saveError(error: unknown, fallback: string): CustomerFormState {
+  if (error instanceof Error && error.message === "LOCATION_UNAVAILABLE") {
+    return { message: "Alege o locație disponibilă a clientului." };
+  }
   if (error instanceof Error && error.message.startsWith("FILTER_TYPE_")) {
     return {
       message:
@@ -54,6 +100,7 @@ export async function createCustomerAction(
   const user = await requireUser();
   const parsed = createCustomerSchema.safeParse({
     ...Object.fromEntries(form),
+    locations: parseJson(form.get("locations")),
     appliances: parseJson(form.get("appliances")),
   });
   if (!parsed.success) return validationErrors(parsed.error);
@@ -68,6 +115,38 @@ export async function createCustomerAction(
   }
   revalidatePath("/", "layout");
   redirect(`/clienti/${id}?creat=1`);
+}
+
+export async function updateCustomerDetailsAction(
+  customerId: string,
+  version: number,
+  _state: CustomerFormState,
+  form: FormData,
+): Promise<CustomerFormState> {
+  await requireUser();
+  if (!z.uuid().safeParse(customerId).success || !Number.isInteger(version))
+    return { message: "Clientul nu a putut fi identificat." };
+
+  const parsed = customerDetailsSchema.safeParse({
+    ...Object.fromEntries(form),
+    locations: parseJson(form.get("locations")),
+  });
+  if (!parsed.success) return validationErrors(parsed.error);
+  try {
+    if (
+      !(await updateCustomerDetails(
+        await getDb(),
+        customerId,
+        version,
+        parsed.data,
+      ))
+    )
+      return { message: "Datele clientului s-au schimbat. Reîncarcă pagina." };
+  } catch (error) {
+    return saveError(error, "Datele clientului nu au putut fi salvate.");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/clienti/${customerId}?date=salvate`);
 }
 
 export async function addApplianceAction(

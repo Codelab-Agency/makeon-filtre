@@ -5,7 +5,7 @@ import { CalendarDays, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { calculateExpiry, formatDate } from "@/modules/maintenance/dates";
 import type { FilterType } from "@/modules/filter-types/repository";
-import type { ApplianceDraft } from "./validation";
+import type { ApplianceDraft, LocationOption } from "./validation";
 
 export type FilterOption = Pick<
   FilterType,
@@ -43,12 +43,14 @@ export function ApplianceFields({
   onChange,
   error,
   types,
+  locations,
 }: {
   id: string;
   value: ApplianceDraft;
   onChange: (value: ApplianceDraft) => void;
   error: (field: string) => string | undefined;
   types: FilterOption[];
+  locations: LocationOption[];
 }) {
   const added = useRef<string>(null);
   useEffect(() => {
@@ -127,6 +129,38 @@ export function ApplianceFields({
           true,
           true,
         )}
+        <div className="field full-width">
+          <label htmlFor={`${id}-location`}>Locație aparat</label>
+          <select
+            id={`${id}-location`}
+            value={value.locationId ?? locations[0]?.id ?? ""}
+            onChange={(event) =>
+              onChange({ ...value, locationId: event.target.value })
+            }
+            aria-invalid={!!error("locationId")}
+            aria-describedby={
+              error("locationId") ? `${id}-location-error` : undefined
+            }
+          >
+            {!locations.length && <option value="">Nicio locație</option>}
+            {locations.map((location, index) => (
+              <option key={location.id} value={location.id}>
+                {[
+                  location.label || `Locația ${index + 1}`,
+                  location.address,
+                  location.city,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </option>
+            ))}
+          </select>
+          {error("locationId") && (
+            <p id={`${id}-location-error`} className="field-error">
+              {error("locationId")}
+            </p>
+          )}
+        </div>
       </div>
       {!types.some((type) => type.active) && (
         <p className="field-error">

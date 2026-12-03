@@ -35,6 +35,7 @@ export default async function NewAppliancePage({
         customerId={id}
         applianceId={randomUUID()}
         types={types}
+        locations={customer.locations}
         initial={{
           name: "",
           installedOn: "",

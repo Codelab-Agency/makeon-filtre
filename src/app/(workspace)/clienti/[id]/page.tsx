@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mail, MapPin, Phone, SlidersHorizontal } from "lucide-react";
+import { Mail, MapPin, Pencil, Phone, SlidersHorizontal } from "lucide-react";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { getCustomer } from "@/modules/customers/repository";
@@ -178,13 +178,17 @@ export default async function CustomerPage({
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/clienti/${id}/aparate/${appliance.id}`}
-                    className="text-link"
+                    className="button button-secondary appliance-edit-link"
                     aria-label={`Editează ${appliance.name}`}
+                    title="Editează aparatul"
                   >
-                    Editează aparatul
+                    <Pencil size={16} aria-hidden="true" />
+                    <span className="appliance-edit-label">
+                      Editează aparatul
+                    </span>
                   </Link>
                   <RecordDeletion
                     target={{

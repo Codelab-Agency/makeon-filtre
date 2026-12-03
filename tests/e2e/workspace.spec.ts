@@ -335,7 +335,23 @@ test("adaugă un sediu pe un client existent și mută aparatul", async ({
   await expect(page.getByRole("status")).toContainText("Aparat adăugat.");
   const card = page.getByRole("article", { name: "Aparat de birou" });
   await expect(card).toContainText("Strada Biroului 6");
-  await card.getByRole("link", { name: "Editează Aparat de birou" }).click();
+  const editAppliance = card.getByRole("link", {
+    name: "Editează Aparat de birou",
+  });
+  await expect(editAppliance).toHaveClass(/button-secondary/);
+  const editLabel = editAppliance.getByText("Editează aparatul", {
+    exact: true,
+  });
+  if (testInfo.project.name === "mobile") {
+    await expect(editLabel).toBeHidden();
+    expect(await editAppliance.boundingBox()).toMatchObject({
+      width: 44,
+      height: 44,
+    });
+  } else {
+    await expect(editLabel).toBeVisible();
+  }
+  await editAppliance.click();
   await expect(dropdown.locator("option:checked")).toContainText("Birou Nord");
   await dropdown.selectOption({ index: 0 });
   await page.getByRole("button", { name: "Salvează aparatul" }).click();

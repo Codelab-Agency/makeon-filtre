@@ -496,6 +496,21 @@ svg {
   font-size: 0.8125rem;
   margin-top: 5px;
 }
+.appliance-edit-link {
+  min-height: 36px;
+  padding: 6px 11px;
+  gap: 7px;
+}
+@media (max-width: 700px) {
+  .appliance-edit-link {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .appliance-edit-label {
+    display: none;
+  }
+}
 .table-scroll {
   overflow-x: auto;
 }

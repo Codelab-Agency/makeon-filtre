@@ -228,11 +228,63 @@ svg {
   border-radius: 7px;
   cursor: pointer;
 }
-.record-row-actions {
+.customer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.customer-action-menu {
+  display: none;
+  position: relative;
+}
+.customer-action-summary {
+  width: 44px;
+  padding: 0;
+  list-style: none;
+  cursor: pointer;
+}
+.customer-action-summary::-webkit-details-marker {
+  display: none;
+}
+.customer-action-menu[open] > .customer-action-summary {
+  background: #edf5f2;
+  border-color: #bed6ce;
+}
+.customer-action-popover {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 6px);
+  z-index: 5;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid #dfe7ea;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 26px #122c381c;
+}
+.customer-action-item {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+.customer-action-item:not(.record-delete-trigger):hover {
+  background: #f1f5f7;
+}
+@media (max-width: 700px) {
+  .customer-action-desktop {
+    display: none;
+  }
+  .customer-action-menu {
+    display: block;
+  }
 }
 .text-link {
   font-size: 0.875rem;

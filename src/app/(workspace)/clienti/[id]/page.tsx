@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { getCustomer } from "@/modules/customers/repository";
 import { formatDate, todayInBucharest } from "@/modules/maintenance/dates";
 import { FilterReplacement } from "@/components/filter-replacement";
+import { CustomerActions } from "@/components/customer-actions";
 import { RecordDeletion } from "@/components/record-deletion";
 import { FilterBadge, FilterDeadline, PageHeading } from "@/components/ui";
 import { requireUser } from "@/lib/session";
@@ -51,26 +52,7 @@ export default async function CustomerPage({
         description={
           customer.type === "company" ? "Persoană juridică" : "Persoană fizică"
         }
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              className="button button-secondary"
-              href={`/clienti/${id}/editare`}
-            >
-              Editează datele
-            </Link>
-            <Link
-              className="button button-secondary"
-              href={`/clienti/${id}/abonament`}
-            >
-              Abonament și facturi
-            </Link>
-            <RecordDeletion
-              target={{ kind: "customer", customerId: id }}
-              name={customer.name}
-            />
-          </div>
-        }
+        action={<CustomerActions customerId={id} name={customer.name} />}
       />
       {creat === "1" && (
         <p role="status" className="success-notice">
@@ -259,25 +241,14 @@ export default async function CustomerPage({
                           />
                         </td>
                         <td className="filter-action-cell">
-                          <div className="record-row-actions">
-                            <FilterReplacement
-                              filterId={filter.id}
-                              filterName={filter.name}
-                              cycleId={filter.cycleId}
-                              installedOn={filter.installedOn}
-                              today={today}
-                              showUnavailable
-                            />
-                            <RecordDeletion
-                              target={{
-                                kind: "filter",
-                                customerId: id,
-                                filterId: filter.id,
-                              }}
-                              name={filter.name}
-                              context={`${appliance.name} · Filtrul ${filter.position}`}
-                            />
-                          </div>
+                          <FilterReplacement
+                            filterId={filter.id}
+                            filterName={filter.name}
+                            cycleId={filter.cycleId}
+                            installedOn={filter.installedOn}
+                            today={today}
+                            showUnavailable
+                          />
                         </td>
                       </tr>
                     ))}

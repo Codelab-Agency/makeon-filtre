@@ -60,6 +60,7 @@ export function ApplianceEditor({
           value={draft}
           types={types}
           locations={locations}
+          allowEmptyFilters={version !== undefined}
           onChange={setDraft}
           error={(field) => state.errors?.[field]?.[0]}
         />

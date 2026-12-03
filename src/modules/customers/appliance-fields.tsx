@@ -44,6 +44,7 @@ export function ApplianceFields({
   error,
   types,
   locations,
+  allowEmptyFilters = false,
 }: {
   id: string;
   value: ApplianceDraft;
@@ -51,6 +52,7 @@ export function ApplianceFields({
   error: (field: string) => string | undefined;
   types: FilterOption[];
   locations: LocationOption[];
+  allowEmptyFilters?: boolean;
 }) {
   const added = useRef<string>(null);
   useEffect(() => {
@@ -194,7 +196,7 @@ export function ApplianceFields({
         return (
           <fieldset className="filter-input-card" key={filter.key}>
             <legend>Filtru {index + 1}</legend>
-            {value.filters.length > 1 && (
+            {(allowEmptyFilters || value.filters.length > 1) && (
               <div className="filter-card-actions">
                 <button
                   type="button"
@@ -212,7 +214,7 @@ export function ApplianceFields({
                     );
                   }}
                 >
-                  <Trash2 size={17} />
+                  <Trash2 size={17} aria-hidden="true" />
                 </button>
               </div>
             )}

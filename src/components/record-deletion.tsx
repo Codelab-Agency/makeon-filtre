@@ -31,10 +31,12 @@ export function RecordDeletion({
   target,
   name,
   context,
+  inMenu = false,
 }: {
   target: RecordDeletionTarget;
   name: string;
   context?: string;
+  inMenu?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -55,9 +57,11 @@ export function RecordDeletion({
       <button
         type="button"
         className={
-          target.kind === "customer"
-            ? "button button-secondary record-delete-trigger"
-            : "record-delete-trigger record-delete-icon"
+          inMenu
+            ? "customer-action-item record-delete-trigger"
+            : target.kind === "customer"
+              ? "button button-secondary record-delete-trigger"
+              : "record-delete-trigger record-delete-icon"
         }
         aria-label={`${label} ${name}`}
         aria-haspopup="dialog"

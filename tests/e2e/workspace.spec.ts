@@ -344,6 +344,8 @@ test("adaugă un sediu pe un client existent și mută aparatul", async ({
   await expect(card).toContainText(primaryAddress);
   await expect(card).toContainText("10 dec. 2026");
   await expect(page.getByText("Strada Facturării 24")).toBeVisible();
+  if (testInfo.project.name === "mobile")
+    await page.locator(".customer-action-summary").click();
   await page
     .getByRole("link", { name: "Editează datele", exact: true })
     .click();
@@ -528,7 +530,7 @@ test("înregistrează schimbul din lista de filtre și din fișa clientului", as
   ).toBe(true);
 });
 
-test("șterge un filtru, un aparat și clientul doar după confirmare", async ({
+test("elimină filtre în editor și șterge aparatul și clientul cu confirmare", async ({
   page,
 }, testInfo) => {
   await login(page);
@@ -574,27 +576,10 @@ test("șterge un filtru, un aparat și clientul doar după confirmare", async ({
     has: page.getByRole("link", { name, exact: true }),
   });
   const targetRow = customerRows.filter({ hasText: "Sedimente" });
-  const trigger = targetRow.getByRole("button", {
-    name: "Șterge filtru Sedimente",
-  });
-  await trigger.click();
-  const filterDialog = page.getByRole("dialog", { name: "Ștergi filtrul?" });
-  await expect(filterDialog).toBeVisible();
-  await expect(
-    filterDialog.getByRole("button", { name: "Renunță", exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(filterDialog).toBeHidden();
-  await expect(trigger).toBeFocused();
   await expect(targetRow).toBeVisible();
-  await trigger.click();
-  await filterDialog
-    .getByRole("button", { name: "Șterge", exact: true })
-    .click();
-  await expect(targetRow).toHaveCount(0);
-  await expect(customerRows).toHaveCount(2);
-  await page.reload();
-  await expect(customerRows).toHaveCount(2);
+  await expect(
+    targetRow.getByRole("button", { name: /Șterge filtru/ }),
+  ).toHaveCount(0);
 
   await page.goto(customerPath);
   const retained = page.getByRole("article", {
@@ -606,15 +591,30 @@ test("șterge un filtru, un aparat și clientul doar după confirmare", async ({
     exact: true,
   });
   const appliancePath = (await removed.getByRole("link").getAttribute("href"))!;
+  const edit = retained.getByRole("link", { name: "Editează Aparat păstrat" });
   await expect(retained).toContainText("Postcarbon");
-  await expect(retained).not.toContainText("Sedimente");
-  await retained
-    .getByRole("button", { name: "Șterge filtru Postcarbon" })
-    .click();
-  await filterDialog
-    .getByRole("button", { name: "Renunță", exact: true })
-    .click();
-  await expect(retained).toContainText("Postcarbon");
+  await expect(retained).toContainText("Sedimente");
+  await expect(
+    retained.getByRole("button", { name: /Șterge filtru/ }),
+  ).toHaveCount(0);
+
+  const removeFirst = page.getByRole("button", { name: "Elimină filtrul 1" });
+  await edit.click();
+  await removeFirst.click();
+  await page.getByRole("link", { name: "Renunță", exact: true }).click();
+  await expect(retained).toContainText("Sedimente");
+  await edit.click();
+  await removeFirst.click();
+  await removeFirst.click();
+  await expect(page.getByLabel("Tip filtru")).toHaveCount(0);
+  await page.getByRole("button", { name: "Salvează aparatul" }).click();
+  await expect(page.getByRole("status")).toContainText("Aparat actualizat.");
+  await expect(retained).toContainText("Niciun filtru.");
+  await page.goto("/filtre");
+  await expect(customerRows).toHaveCount(1);
+  await expect(customerRows).toContainText("Carbon activ");
+
+  await page.goto(customerPath);
   await removed
     .getByRole("button", { name: "Șterge aparat Aparat de șters" })
     .click();
@@ -630,11 +630,35 @@ test("șterge un filtru, un aparat și clientul doar după confirmare", async ({
     page.getByRole("heading", { name: "Pagină negăsită", exact: true }),
   ).toBeVisible();
   await page.goto("/filtre");
-  await expect(customerRows).toHaveCount(1);
-  await expect(customerRows).toContainText("Postcarbon");
+  await expect(customerRows).toHaveCount(0);
 
   await page.goto(customerPath);
-  await page.getByRole("button", { name: `Șterge client ${name}` }).click();
+  const deleteCustomer = page.getByRole("button", {
+    name: `Șterge client ${name}`,
+  });
+  if (testInfo.project.name === "mobile") {
+    const mobileActions = page.locator(".customer-action-summary");
+    const billing = page.getByRole("link", { name: "Abonament și facturi" });
+    await expect(mobileActions).toHaveAccessibleName("Acțiuni client");
+    await expect(billing).toBeVisible();
+    await expect(deleteCustomer).toHaveCount(0);
+    const [moreBox, billingBox] = await Promise.all([
+      mobileActions.boundingBox(),
+      billing.boundingBox(),
+    ]);
+    expect(moreBox?.y).toBe(billingBox?.y);
+    await mobileActions.click();
+    await expect(
+      page.getByRole("link", { name: "Editează datele", exact: true }),
+    ).toBeVisible();
+    await expect(deleteCustomer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(deleteCustomer).toHaveCount(0);
+    await expect(mobileActions).toBeFocused();
+    await mobileActions.click();
+    await page.screenshot({ path: ".dev/customer-actions-mobile.png" });
+  }
+  await deleteCustomer.click();
   const customerDialog = page.getByRole("dialog", { name: "Ștergi clientul?" });
   await expect(customerDialog).toContainText(
     "Istoricul și facturile se păstrează.",

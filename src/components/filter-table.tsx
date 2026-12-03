@@ -4,7 +4,6 @@ import type { FilterRow } from "@/modules/customers/repository";
 import { formatDate } from "@/modules/maintenance/dates";
 import { EmptyState, FilterBadge, FilterDeadline } from "./ui";
 import { FilterReplacement } from "./filter-replacement";
-import { RecordDeletion } from "./record-deletion";
 
 export function FilterTable({
   rows,
@@ -76,30 +75,13 @@ export function FilterTable({
               </td>
               {showReplacement && (
                 <td className="filter-action-cell">
-                  <div className="record-row-actions">
-                    <FilterReplacement
-                      filterId={filter.id}
-                      filterName={filter.name}
-                      cycleId={filter.cycleId}
-                      installedOn={filter.installedOn}
-                      today={today}
-                    />
-                    <RecordDeletion
-                      target={{
-                        kind: "filter",
-                        customerId: filter.customerId,
-                        filterId: filter.id,
-                      }}
-                      name={filter.name}
-                      context={[
-                        filter.customerName,
-                        filter.equipment,
-                        filter.position ? `Filtrul ${filter.position}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    />
-                  </div>
+                  <FilterReplacement
+                    filterId={filter.id}
+                    filterName={filter.name}
+                    cycleId={filter.cycleId}
+                    installedOn={filter.installedOn}
+                    today={today}
+                  />
                 </td>
               )}
             </tr>
